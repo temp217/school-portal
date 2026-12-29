@@ -38,12 +38,15 @@ public class SchoolMember : SchoolEntity
 
 public class Invite : SchoolEntity
 {
+    public required string FullName { get; set; }
     public required string Phone { get; set; }
     public SchoolRole Role { get; set; }
 
     /// <summary>The child to link when a parent accepts. Empty for staff.</summary>
     public Guid? StudentId { get; set; }
     public Student? Student { get; set; }
+    public Relationship? Relationship { get; set; }
+    public bool CanPickUp { get; set; }
     public Guid InvitedById { get; set; }
     public User InvitedBy { get; set; } = null!;
 
@@ -51,6 +54,28 @@ public class Invite : SchoolEntity
     public required string CodeHash { get; set; }
     public DateTimeOffset ExpiresAt { get; set; }
     public DateTimeOffset? AcceptedAt { get; set; }
+
+    /// <summary>An invite can be corrected one time. After that this is filled in.</summary>
+    public DateTimeOffset? EditedAt { get; set; }
+    public DateTimeOffset? CancelledAt { get; set; }
+}
+
+/// <summary>
+/// Keeps a person logged in. Each one works once and is swapped for a new one in the same session.
+/// Using an old one again means it was copied, so the whole session is ended.
+/// </summary>
+public class RefreshToken : Entity
+{
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+
+    /// <summary>The school picked after login. Empty until one is picked.</summary>
+    public Guid? SchoolId { get; set; }
+    public Guid SessionId { get; set; }
+    public required string TokenHash { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public DateTimeOffset? UsedAt { get; set; }
+    public DateTimeOffset? RevokedAt { get; set; }
 }
 
 /// <summary>Who changed something sensitive: scores, results, parent links.</summary>

@@ -5,6 +5,9 @@ public interface ICurrentUser
 {
     /// <summary>Null when nobody is logged in.</summary>
     Guid? UserId { get; }
+
+    /// <summary>For endpoints that need a login, where there is always somebody.</summary>
+    Guid Id => UserId ?? throw new InvalidOperationException("Nobody is logged in.");
 }
 
 public sealed class CurrentUser(IHttpContextAccessor http) : ICurrentUser

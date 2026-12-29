@@ -29,7 +29,7 @@ public class AlertConfiguration : IEntityTypeConfiguration<Alert>
         alert.HasIndex(x => new { x.ParentId, x.CreatedAt });
 
         // Lets the background sender find waiting alerts quickly.
-        alert.HasIndex(x => new { x.Status, x.CreatedAt });
+        alert.HasIndex(x => new { x.SchoolId, x.Status, x.NextAttemptAt });
     }
 }
 

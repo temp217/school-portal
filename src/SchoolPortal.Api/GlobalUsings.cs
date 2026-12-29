@@ -1,0 +1,13 @@
+global using System.ComponentModel.DataAnnotations;
+global using Microsoft.AspNetCore.Http.HttpResults;
+global using Microsoft.EntityFrameworkCore;
+global using SchoolPortal.Api.Modules.Attendance;
+global using SchoolPortal.Api.Modules.Identity;
+global using SchoolPortal.Api.Modules.Notifications;
+global using SchoolPortal.Api.Modules.Results;
+global using SchoolPortal.Api.Modules.Schools;
+global using SchoolPortal.Api.Modules.Students;
+global using SchoolPortal.Api.Shared;
+global using SchoolPortal.Api.Shared.Database;
+global using SchoolPortal.Api.Shared.Security;
+global using SchoolPortal.Api.Shared.Validation;

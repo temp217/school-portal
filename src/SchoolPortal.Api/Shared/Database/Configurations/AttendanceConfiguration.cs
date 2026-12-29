@@ -21,3 +21,10 @@ public class AttendanceRecordConfiguration : IEntityTypeConfiguration<Attendance
         record.HasIndex(x => new { x.ClassId, x.Date });
     }
 }
+
+public class RegisterConfirmationConfiguration : IEntityTypeConfiguration<RegisterConfirmation>
+{
+    public void Configure(EntityTypeBuilder<RegisterConfirmation> confirmation) =>
+        // Confirming twice must not send the absence alerts twice.
+        confirmation.HasIndex(x => new { x.ClassId, x.Date }).IsUnique();
+}

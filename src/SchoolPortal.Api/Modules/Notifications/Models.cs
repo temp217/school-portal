@@ -53,6 +53,9 @@ public class Alert : SchoolEntity
     public required string Body { get; set; }
     public int Attempts { get; set; }
     public DateTimeOffset? SentAt { get; set; }
+
+    /// <summary>When the background job may try. Moved later after each failure.</summary>
+    public DateTimeOffset NextAttemptAt { get; set; }
     public string? LastError { get; set; }
 }
 

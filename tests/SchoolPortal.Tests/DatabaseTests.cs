@@ -34,7 +34,7 @@ public class DatabaseTests(ApiFixture api)
         var schoolTables = db.Model.GetEntityTypes()
             .Where(type => typeof(SchoolEntity).IsAssignableFrom(type.ClrType)).ToList();
 
-        Assert.Equal(21, schoolTables.Count);
+        Assert.Equal(22, schoolTables.Count);
         Assert.All(schoolTables, type => Assert.NotEmpty(type.GetDeclaredQueryFilters()));
     }
 

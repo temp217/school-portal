@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229183724_InitialCreate";
+    public override string LastMigrationId => "20261229191059_AddLoginsInvitesAndApprovals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -111,6 +111,42 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("GateScans");
             });
 
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Attendance.RegisterConfirmation", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ClassId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("ConfirmedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("ConfirmedById")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateOnly>("Date")
+                    .HasColumnType("date");
+
+                b.Property<Guid>("SchoolId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ConfirmedById");
+
+                b.HasIndex("SchoolId");
+
+                b.HasIndex("ClassId", "Date")
+                    .IsUnique();
+
+                b.ToTable("RegisterConfirmations");
+            });
+
         modelBuilder.Entity("SchoolPortal.Api.Modules.Identity.AuditLog", b =>
             {
                 b.Property<Guid>("Id")
@@ -158,6 +194,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("AcceptedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<bool>("CanPickUp")
+                    .HasColumnType("boolean");
+
+                b.Property<DateTimeOffset?>("CancelledAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<string>("CodeHash")
                     .IsRequired()
                     .HasMaxLength(200)
@@ -166,14 +208,26 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
+                b.Property<DateTimeOffset?>("EditedAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<DateTimeOffset>("ExpiresAt")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FullName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
 
                 b.Property<Guid>("InvitedById")
                     .HasColumnType("uuid");
 
                 b.Property<string>("Phone")
                     .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)");
+
+                b.Property<string>("Relationship")
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
 
@@ -200,6 +254,50 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("SchoolId", "Phone");
 
                 b.ToTable("Invites");
+            });
+
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Identity.RefreshToken", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset>("ExpiresAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<DateTimeOffset?>("RevokedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("SchoolId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("SessionId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<DateTimeOffset?>("UsedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SessionId");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.HasIndex("UserId");
+
+                b.ToTable("RefreshTokens");
             });
 
         modelBuilder.Entity("SchoolPortal.Api.Modules.Identity.SchoolMember", b =>
@@ -238,6 +336,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("SchoolId", "UserId", "Role")
                     .IsUnique();
+
+                b.HasIndex(new[] { "UserId" }, "IX_SchoolMembers_OneTeacherSchool")
+                    .IsUnique()
+                    .HasFilter("\"Role\" = 'Teacher' AND \"Status\" <> 'Removed'");
 
                 b.ToTable("SchoolMembers");
             });
@@ -310,6 +412,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(1000)
                     .HasColumnType("character varying(1000)");
 
+                b.Property<DateTimeOffset>("NextAttemptAt")
+                    .HasColumnType("timestamp with time zone");
+
                 b.Property<Guid>("ParentId")
                     .HasColumnType("uuid");
 
@@ -339,13 +444,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("SchoolId");
-
                 b.HasIndex("StudentId");
 
                 b.HasIndex("ParentId", "CreatedAt");
 
-                b.HasIndex("Status", "CreatedAt");
+                b.HasIndex("SchoolId", "Status", "NextAttemptAt");
 
                 b.ToTable("Alerts");
             });
@@ -471,7 +574,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("CreatedAt")
                     .HasColumnType("timestamp with time zone");
 
-                b.Property<decimal>("ExamScore")
+                b.Property<decimal?>("ExamScore")
                     .HasPrecision(6, 2)
                     .HasColumnType("numeric(6,2)");
 
@@ -596,7 +699,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("TermId");
 
-                b.HasIndex("ClassId", "TermId", "SubjectId");
+                b.HasIndex("ClassId", "TermId", "SubjectId", "Title")
+                    .IsUnique();
 
                 b.ToTable("Tests", t =>
                     {
@@ -608,6 +712,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset?>("ApprovedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid?>("ApprovedById")
                     .HasColumnType("uuid");
 
                 b.Property<decimal>("Average")
@@ -638,6 +748,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid");
 
                 b.HasKey("Id");
+
+                b.HasIndex("ApprovedById");
 
                 b.HasIndex("SchoolId");
 
@@ -1123,6 +1235,33 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Student");
             });
 
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Attendance.RegisterConfirmation", b =>
+            {
+                b.HasOne("SchoolPortal.Api.Modules.Schools.SchoolClass", "Class")
+                    .WithMany()
+                    .HasForeignKey("ClassId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("SchoolPortal.Api.Modules.Identity.User", "ConfirmedBy")
+                    .WithMany()
+                    .HasForeignKey("ConfirmedById")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("SchoolPortal.Api.Modules.Schools.School", "School")
+                    .WithMany()
+                    .HasForeignKey("SchoolId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Class");
+
+                b.Navigation("ConfirmedBy");
+
+                b.Navigation("School");
+            });
+
         modelBuilder.Entity("SchoolPortal.Api.Modules.Identity.AuditLog", b =>
             {
                 b.HasOne("SchoolPortal.Api.Modules.Schools.School", "School")
@@ -1165,6 +1304,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("School");
 
                 b.Navigation("Student");
+            });
+
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Identity.RefreshToken", b =>
+            {
+                b.HasOne("SchoolPortal.Api.Modules.Identity.User", "User")
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("User");
             });
 
         modelBuilder.Entity("SchoolPortal.Api.Modules.Identity.SchoolMember", b =>
@@ -1397,6 +1547,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("SchoolPortal.Api.Modules.Results.TermResult", b =>
             {
+                b.HasOne("SchoolPortal.Api.Modules.Identity.User", "ApprovedBy")
+                    .WithMany()
+                    .HasForeignKey("ApprovedById")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("SchoolPortal.Api.Modules.Schools.School", "School")
                     .WithMany()
                     .HasForeignKey("SchoolId")
@@ -1414,6 +1569,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("TermId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
+
+                b.Navigation("ApprovedBy");
 
                 b.Navigation("School");
 

@@ -22,6 +22,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string Issuer = "tests";
     private readonly byte[] signingKey = RandomNumberGenerator.GetBytes(32);
+    private readonly string photoFolder = Directory.CreateTempSubdirectory("school-portal-tests").FullName;
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17").Build();
 
     public async ValueTask InitializeAsync()
@@ -35,6 +36,10 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         const string bearer = "Authentication:Schemes:Bearer";
         builder.UseSetting("ConnectionStrings:Database", postgres.GetConnectionString());
+        builder.UseSetting("RateLimits:RequestsPerMinutePerAddress", "100000");
+        // Tests run the sender themselves, so that they know when it has finished.
+        builder.UseSetting("Alerts:RunJob", "false");
+        builder.UseSetting("Storage:PhotoFolder", photoFolder);
         builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command", "None");
         builder.UseSetting($"{bearer}:ValidIssuer", Issuer);
         builder.UseSetting($"{bearer}:ValidAudience", Issuer);
@@ -71,6 +76,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await postgres.DisposeAsync();
+        Directory.Delete(photoFolder, recursive: true);
     }
 
     private sealed record FixedSchool(Guid? SchoolId) : ICurrentSchool;

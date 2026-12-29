@@ -59,6 +59,11 @@ public class TermResult : SchoolEntity
     public string? TeacherComment { get; set; }
     public string? HeadComment { get; set; }
 
+    /// <summary>Set by the head. Scores cannot change after this unless the head reopens it.</summary>
+    public DateTimeOffset? ApprovedAt { get; set; }
+    public Guid? ApprovedById { get; set; }
+    public User? ApprovedBy { get; set; }
+
     /// <summary>Empty means parents cannot see it yet.</summary>
     public DateTimeOffset? ReleasedAt { get; set; }
     public List<ResultLine> Lines { get; } = [];
@@ -74,7 +79,7 @@ public class ResultLine : SchoolEntity
     /// <summary>Usually out of 40.</summary>
     public decimal TestTotal { get; set; }
 
-    /// <summary>Usually out of 60.</summary>
-    public decimal ExamScore { get; set; }
+    /// <summary>Usually out of 60. Empty until the teacher enters it, which is not the same as zero.</summary>
+    public decimal? ExamScore { get; set; }
     public required string Grade { get; set; }
 }

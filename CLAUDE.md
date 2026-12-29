@@ -60,9 +60,20 @@ dashboard.
 7. **Notices**, yes/no replies, push alerts and SMS backup. Put SMS and push behind interfaces, with
    a fake sender for development. Do not send real messages.
 
-Before planning Phase 2, ask the owner:
+## Decisions by the owner
 
-- Can the office also add parents, or only teachers?
-- Who takes the pupil photos?
-- Can parents add photos, or only view them?
-- Can one teacher work in two schools?
+- Only teachers add parents. The office cannot.
+- The class teacher takes the pupil photos. Parents can only view them.
+- A teacher works in one school only. The same name in two schools means two different people.
+- A parent is linked to the child only after accepting the invite, which can be edited one time.
+- SMS is not used yet. Invite codes are shown once to the person who invites, who passes them on.
+- `IgnoreQueryFilters` is agreed in two places only: `SessionService.SchoolsOf` and
+  `InviteService.Accept`.
+- The owner asked for all seven phases in one go (29 December 2026). Later changes follow the way of
+  working above.
+
+## Code layout
+
+One folder per feature inside its module, with separate files: `XEndpoints.cs`, `XRequests.cs`,
+`XResponses.cs`, and a service or outcome file when needed. Namespaces stop at the module, such as
+`SchoolPortal.Api.Modules.Results`. New endpoints are added in `Endpoints.cs`.

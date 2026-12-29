@@ -16,8 +16,26 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
 public class SchoolMemberConfiguration : IEntityTypeConfiguration<SchoolMember>
 {
-    public void Configure(EntityTypeBuilder<SchoolMember> member) =>
+    public const string OneTeacherSchool = "IX_SchoolMembers_OneTeacherSchool";
+
+    public void Configure(EntityTypeBuilder<SchoolMember> member)
+    {
         member.HasIndex(x => new { x.SchoolId, x.UserId, x.Role }).IsUnique();
+
+        // A teacher works in one school. They can still be a parent in another.
+        member.HasIndex(x => x.UserId, OneTeacherSchool).IsUnique()
+            .HasFilter("\"Role\" = 'Teacher' AND \"Status\" <> 'Removed'");
+        member.HasIndex(x => x.UserId);
+    }
+}
+
+public class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
+{
+    public void Configure(EntityTypeBuilder<RefreshToken> token)
+    {
+        token.HasIndex(x => x.TokenHash).IsUnique();
+        token.HasIndex(x => x.SessionId);
+    }
 }
 
 public class InviteConfiguration : IEntityTypeConfiguration<Invite>

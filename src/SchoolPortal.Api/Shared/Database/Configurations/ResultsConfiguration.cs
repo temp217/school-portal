@@ -8,7 +8,8 @@ public class SubjectTestConfiguration : IEntityTypeConfiguration<SubjectTest>
 {
     public void Configure(EntityTypeBuilder<SubjectTest> test)
     {
-        test.HasIndex(x => new { x.ClassId, x.TermId, x.SubjectId });
+        // Confirming the same upload twice must not save the scores twice.
+        test.HasIndex(x => new { x.ClassId, x.TermId, x.SubjectId, x.Title }).IsUnique();
         test.ToTable(t => t.HasCheckConstraint("CK_Tests_MaxScore", "\"MaxScore\" > 0"));
     }
 }

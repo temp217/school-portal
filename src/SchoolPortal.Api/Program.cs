@@ -1,44 +1,87 @@
 using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.EntityFrameworkCore;
-using SchoolPortal.Api.Modules.Identity;
-using SchoolPortal.Api.Modules.Students;
-using SchoolPortal.Api.Shared.Database;
-using SchoolPortal.Api.Shared.Security;
+using SchoolPortal.Api;
+using SchoolPortal.Api.Shared.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
 var connection = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Set ConnectionStrings:Database before starting the API.");
 
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ICurrentSchool, CurrentSchool>();
-builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+// Shared
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connection));
-builder.Services.AddProblemDetails();
+builder.Services.AddScoped<SchoolDatabase>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<SchoolClock>();
+builder.Services.AddErrorHandling();
+builder.Services.ConfigureHttpJsonOptions(json =>
+    json.SerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+builder.Services.AddSwagger();
 
 // Checks requests before the endpoint starts, including the checks that read the database.
 builder.Services.AddValidation();
 
-// Keep the claim names as they are in the token, such as "sub".
-builder.Services.AddAuthentication().AddJwtBearer(jwt => jwt.MapInboundClaims = false);
-builder.Services.AddScoped<IAuthorizationHandler, SchoolRoleHandler>();
+// Logins and access
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentSchool, CurrentSchool>();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
+builder.Services.AddScoped<SchoolAccess>();
+builder.Services.AddSingleton<JwtSettings>();
+builder.Services.AddSingleton<Secrets>();
+builder.Services.AddRateLimits(builder.Configuration);
+builder.Services.AddDataProtection();
+builder.Services.AddAuthentication().AddJwtBearer();
+builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, jwt =>
+{
+    // Keep the claim names as they are in the token, such as "sub".
+    jwt.MapInboundClaims = false;
+    // The default lets a token live 5 minutes longer than it says.
+    jwt.TokenValidationParameters.ClockSkew = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<IAuthorizationHandler, AccessHandler>();
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy(Policies.Teacher, policy => policy.RequireAuthenticatedUser()
-        .AddRequirements(new SchoolRoleRequirement(SchoolRole.Teacher)));
+    // An endpoint with no rule still needs a login, in case somebody forgets to add one.
+    .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddSchoolPolicies();
 
-builder.Services.ConfigureHttpJsonOptions(json =>
-    json.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+// Features
+builder.Services.AddScoped<SessionService>();
+builder.Services.AddScoped<InviteService>();
+builder.Services.AddSingleton<IPhotoStore, FolderPhotoStore>();
+builder.Services.AddSingleton<PhotoLinks>();
+builder.Services.AddScoped<UploadScoresService>();
+builder.Services.AddScoped<ClassResultsService>();
+builder.Services.AddScoped<AlertWriter>();
+
+// There is no real push sender yet. Outside development, alerts wait in the database instead of
+// being marked as sent when they were not. Parents can still read them in the app.
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddSingleton<IPushSender, FakePushSender>();
+    builder.Services.AddScoped<AlertDispatcher>();
+    if (builder.Configuration.GetValue("Alerts:RunJob", true))
+        builder.Services.AddHostedService<AlertJob>();
+}
 
 var app = builder.Build();
 
-app.UseExceptionHandler();
+if (args is [CreateSchoolCommand.Name, ..])
+    return await CreateSchoolCommand.Run(app.Services, app.Configuration, Console.Out);
 
-app.MapGet("/health", async (AppDbContext db, CancellationToken stop) =>
-    await db.Database.CanConnectAsync(stop)
-        ? Results.Ok(new { api = "running", database = "connected" })
-        : Results.Json(new { api = "running", database = "not reachable" }, statusCode: 503));
+// Stop now, not at the first login, if the signing key is missing.
+app.Services.GetRequiredService<JwtSettings>();
 
-app.MapAddParent();
+app.UseErrorHandling();
+if (app.Environment.IsDevelopment())
+    app.UseSwaggerPage();
+app.UseAuthentication();
+app.UseRateLimiter();
+app.UseAuthorization();
+
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi().AllowAnonymous();
+app.MapEndpoints();
 
 app.Run();
+return 0;

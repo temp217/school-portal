@@ -31,3 +31,14 @@ public class AttendanceRecord : SchoolEntity
     public Guid MarkedById { get; set; }
     public User MarkedBy { get; set; } = null!;
 }
+
+/// <summary>The teacher has checked the register for this day, so absence alerts may go out.</summary>
+public class RegisterConfirmation : SchoolEntity
+{
+    public Guid ClassId { get; set; }
+    public SchoolClass Class { get; set; } = null!;
+    public DateOnly Date { get; set; }
+    public DateTimeOffset ConfirmedAt { get; set; }
+    public Guid ConfirmedById { get; set; }
+    public User ConfirmedBy { get; set; } = null!;
+}

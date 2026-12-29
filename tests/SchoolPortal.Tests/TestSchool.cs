@@ -4,7 +4,10 @@ using SchoolPortal.Api.Modules.Students;
 
 namespace SchoolPortal.Tests;
 
-/// <summary>A new school with two classes. Each class has its own teacher and one pupil.</summary>
+/// <summary>
+/// A new school with two classes. Each class has its own teacher and one pupil: Ada A and Ada B.
+/// The parent is linked to Ada A only. The subject teacher teaches Maths in the first class.
+/// </summary>
 public sealed class TestSchool
 {
     private static int lastPhone;
@@ -14,6 +17,14 @@ public sealed class TestSchool
     public Guid OtherTeacherId { get; private init; }
     public Guid SubjectTeacherId { get; private init; }
     public Guid ParentId { get; private init; }
+    public Guid ProprietorId { get; private init; }
+    public Guid HeadId { get; private init; }
+    public Guid OfficeId { get; private init; }
+    public Guid GateId { get; private init; }
+    public Guid ClassId { get; private init; }
+    public Guid OtherClassId { get; private init; }
+    public Guid MathsId { get; private init; }
+    public Guid EnglishId { get; private init; }
     public Guid PupilId { get; private init; }
     public Guid OtherClassPupilId { get; private init; }
 
@@ -25,7 +36,7 @@ public sealed class TestSchool
 
         User NewUser(string name) => db.Users.Add(new User { FullName = name, Phone = NewPhone() }).Entity;
         User owner = NewUser("Owner"), teacher = NewUser("Teacher"), otherTeacher = NewUser("Other Teacher"),
-            subjectTeacher = NewUser("Subject Teacher"), parent = NewUser("Parent");
+            subjectTeacher = NewUser("Subject Teacher"), parent = NewUser("Parent"), head = NewUser("Head"), office = NewUser("Office"), gate = NewUser("Gate");
 
         var school = db.Schools.Add(new School
         {
@@ -38,6 +49,8 @@ public sealed class TestSchool
         }).Entity;
         var maths = db.Subjects.Add(new Subject { School = school, Name = "Maths" }).Entity;
 
+        var english = db.Subjects.Add(new Subject { School = school, Name = "English" }).Entity;
+
         void AddMember(User user, SchoolRole role) => db.SchoolMembers.Add(new SchoolMember
         {
             School = school, User = user, Role = role, Status = MemberStatus.Active
@@ -46,11 +59,15 @@ public sealed class TestSchool
         AddMember(otherTeacher, SchoolRole.Teacher);
         AddMember(subjectTeacher, SchoolRole.Teacher);
         AddMember(parent, SchoolRole.Parent);
+        AddMember(owner, SchoolRole.Proprietor);
+        AddMember(head, SchoolRole.Head);
+        AddMember(office, SchoolRole.Office);
+        AddMember(gate, SchoolRole.Gate);
 
         Student AddClass(string arm, User classTeacher)
         {
             var schoolClass = new SchoolClass { School = school, Name = "Primary 5", Arm = arm };
-            var pupil = new Student { School = school, AdmissionNo = arm, FirstName = "Ada", LastName = arm };
+            var pupil = new Student { School = school, AdmissionNo = arm, FirstName = "Ada", LastName = arm, CardCode = Guid.NewGuid().ToString("N") };
             db.ClassTeachers.Add(new ClassTeacher { School = school, Class = schoolClass, Teacher = classTeacher });
             db.Enrolments.Add(new Enrolment { School = school, Class = schoolClass, Student = pupil, Term = term });
             return pupil;
@@ -63,11 +80,19 @@ public sealed class TestSchool
             Teacher = subjectTeacher, Subject = maths
         });
 
+        db.StudentParents.Add(new StudentParent
+        {
+            School = school, Student = firstPupil, Parent = parent, AddedBy = teacher
+        });
         await db.SaveChangesAsync(stop);
         return new TestSchool
         {
             Id = school.Id, TeacherId = teacher.Id, OtherTeacherId = otherTeacher.Id,
             SubjectTeacherId = subjectTeacher.Id, ParentId = parent.Id,
+            ProprietorId = owner.Id, HeadId = head.Id, OfficeId = office.Id, GateId = gate.Id,
+            ClassId = db.Classes.Local.Single(row => row.Arm == "A").Id,
+            OtherClassId = db.Classes.Local.Single(row => row.Arm == "B").Id,
+            MathsId = maths.Id, EnglishId = english.Id,
             PupilId = firstPupil.Id, OtherClassPupilId = secondPupil.Id
         };
     }

@@ -18,6 +18,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentSchool
     public DbSet<User> Users => Set<User>();
     public DbSet<SchoolMember> SchoolMembers => Set<SchoolMember>();
     public DbSet<Invite> Invites => Set<Invite>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     // Schools and classes
@@ -36,6 +37,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentSchool
     // Attendance
     public DbSet<GateScan> GateScans => Set<GateScan>();
     public DbSet<AttendanceRecord> Attendance => Set<AttendanceRecord>();
+
+    public DbSet<RegisterConfirmation> RegisterConfirmations => Set<RegisterConfirmation>();
 
     // Tests and results
     public DbSet<ScoreUpload> ScoreUploads => Set<ScoreUpload>();

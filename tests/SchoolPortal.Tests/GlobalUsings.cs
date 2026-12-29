@@ -1,0 +1,9 @@
+global using System.Net;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.DependencyInjection;
+global using SchoolPortal.Api.Modules.Attendance;
+global using SchoolPortal.Api.Modules.Identity;
+global using SchoolPortal.Api.Modules.Notifications;
+global using SchoolPortal.Api.Modules.Results;
+global using SchoolPortal.Api.Modules.Schools;
+global using SchoolPortal.Api.Modules.Students;
