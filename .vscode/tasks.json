@@ -1,0 +1,8 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "build", "type": "shell", "command": "dotnet build SchoolPortal.slnx", "group": { "kind": "build", "isDefault": true }, "problemMatcher": "$msCompile" },
+    { "label": "database: start", "type": "shell", "command": "docker compose up -d", "problemMatcher": [] },
+    { "label": "database: apply migrations", "type": "shell", "command": "dotnet ef database update --project src/SchoolPortal.Api", "problemMatcher": [] }
+  ]
+}

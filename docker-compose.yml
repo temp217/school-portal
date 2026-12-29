@@ -1,0 +1,12 @@
+# PostgreSQL for your own machine only. The password comes from .env, which is not in git.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: school_portal
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Copy .env.example to .env and choose a password}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["db-data:/var/lib/postgresql/data"]
+volumes:
+  db-data:

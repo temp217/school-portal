@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "School Portal API",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/SchoolPortal.Api/bin/Debug/net11.0/SchoolPortal.Api.dll",
+      "cwd": "${workspaceFolder}/src/SchoolPortal.Api",
+      "env": { "ASPNETCORE_ENVIRONMENT": "Development", "ASPNETCORE_URLS": "http://localhost:5080" }
+    }
+  ]
+}

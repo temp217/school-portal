@@ -1,0 +1,15 @@
+### Is the API running, and can it reach the database?
+GET http://localhost:5080/health
+
+### Add a parent to a child. See "Try it without a login" in the README for the token.
+POST http://localhost:5080/parents
+Authorization: Bearer paste-token-here
+Content-Type: application/json
+
+{
+  "studentId": "paste-student-id-here",
+  "fullName": "Ada Obi",
+  "phone": "+2348012345678",
+  "relationship": "Mother",
+  "canPickUp": true
+}

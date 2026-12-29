@@ -1,0 +1,72 @@
+using SchoolPortal.Api.Modules.Identity;
+using SchoolPortal.Api.Modules.Students;
+using SchoolPortal.Api.Shared.Domain;
+
+namespace SchoolPortal.Api.Modules.Schools;
+
+public enum SchoolStatus { Active, Paused }
+public enum TermName { First, Second, Third }
+
+public class School : Entity
+{
+    public required string Name { get; set; }
+
+    /// <summary>Short code that parents type to find their school.</summary>
+    public required string JoinCode { get; set; }
+    public string? Address { get; set; }
+    public string? LogoKey { get; set; }
+    public Guid ProprietorId { get; set; }
+    public User Proprietor { get; set; } = null!;
+    public SchoolStatus Status { get; set; } = SchoolStatus.Active;
+}
+
+public class Term : SchoolEntity
+{
+    /// <summary>Such as 2026/2027.</summary>
+    public required string Session { get; set; }
+    public TermName Name { get; set; }
+    public DateOnly StartsOn { get; set; }
+    public DateOnly EndsOn { get; set; }
+    public bool IsCurrent { get; set; }
+}
+
+/// <summary>Named SchoolClass because "class" is a C# keyword. The table is Classes.</summary>
+public class SchoolClass : SchoolEntity
+{
+    /// <summary>Such as Primary 5.</summary>
+    public required string Name { get; set; }
+
+    /// <summary>A, B or C. Empty text when the class has no arms.</summary>
+    public string Arm { get; set; } = "";
+    public List<ClassTeacher> Teachers { get; } = [];
+    public List<Enrolment> Enrolments { get; } = [];
+}
+
+public class Subject : SchoolEntity
+{
+    /// <summary>The Excel sheet for this subject must have the same name.</summary>
+    public required string Name { get; set; }
+}
+
+public class ClassTeacher : SchoolEntity
+{
+    public Guid ClassId { get; set; }
+    public SchoolClass Class { get; set; } = null!;
+    public Guid TeacherId { get; set; }
+    public User Teacher { get; set; } = null!;
+
+    /// <summary>Empty for the class teacher, who handles every subject.</summary>
+    public Guid? SubjectId { get; set; }
+    public Subject? Subject { get; set; }
+}
+
+/// <summary>Which class a pupil is in for one term, so old results keep their old class.</summary>
+public class Enrolment : SchoolEntity
+{
+    public Guid StudentId { get; set; }
+    public Student Student { get; set; } = null!;
+    public Guid ClassId { get; set; }
+    public SchoolClass Class { get; set; } = null!;
+    public Guid TermId { get; set; }
+    public Term Term { get; set; } = null!;
+}
