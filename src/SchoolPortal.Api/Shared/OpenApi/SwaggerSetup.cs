@@ -3,7 +3,7 @@ using Microsoft.OpenApi;
 
 namespace SchoolPortal.Api.Shared.OpenApi;
 
-/// <summary>The API description, and the Swagger page that shows it. Development only.</summary>
+/// <summary>The API description, and the Swagger page that shows it. Swagger:Enabled turns it on outside development.</summary>
 public static class SwaggerSetup
 {
     private const string Scheme = "Bearer";

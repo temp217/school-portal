@@ -13,16 +13,16 @@ public static class UploadScoresEndpoints
         uploads.MapGet("/exam-template", ExamTemplate)
             .WithSummary("Download the Excel file for exam scores, with the test scores so far filled in, and a sheet for comments and behaviour");
         uploads.MapPost("/exam-uploads/preview", PreviewExam).DisableAntiforgery()
-            .WithMetadata(new RequestSizeLimitAttribute(ScoreWorkbook.MaxFileBytes + 100_000))
+            .WithMetadata(new RequestSizeLimitAttribute(ExcelFile.MaxRequestBytes))
             .WithSummary("Check an Excel file of exam scores. Nothing is saved");
         uploads.MapPost("/exam-uploads", SaveExam).DisableAntiforgery()
-            .WithMetadata(new RequestSizeLimitAttribute(ScoreWorkbook.MaxFileBytes + 100_000))
+            .WithMetadata(new RequestSizeLimitAttribute(ExcelFile.MaxRequestBytes))
             .WithSummary("Save the exam file you previewed. A score that is there already is changed");
         uploads.MapPost("/score-uploads/preview", Preview).DisableAntiforgery()
-            .WithMetadata(new RequestSizeLimitAttribute(ScoreWorkbook.MaxFileBytes + 100_000))
+            .WithMetadata(new RequestSizeLimitAttribute(ExcelFile.MaxRequestBytes))
             .WithSummary("Check an Excel file. Nothing is saved");
         uploads.MapPost("/score-uploads", Save).DisableAntiforgery()
-            .WithMetadata(new RequestSizeLimitAttribute(ScoreWorkbook.MaxFileBytes + 100_000))
+            .WithMetadata(new RequestSizeLimitAttribute(ExcelFile.MaxRequestBytes))
             .WithSummary("Save the file you previewed, and alert the parents");
     }
 
@@ -46,7 +46,7 @@ public static class UploadScoresEndpoints
         if (pupils.Count == 0)
             return Problems.Conflict("This class has no pupils this term yet.");
         if (!isExam)
-            return TypedResults.File(ScoreWorkbook.Template(subjects, pupils), ScoreWorkbook.ContentType, "scores.xlsx");
+            return TypedResults.File(ScoreWorkbook.Template(subjects, pupils), ExcelFile.ContentType, "scores.xlsx");
 
         var ids = subjects.ConvertAll(subject => subject.Id);
         var tests = await db.Tests.AsNoTracking().Include(test => test.Scores)
@@ -57,16 +57,16 @@ public static class UploadScoresEndpoints
                 && db.PupilsIn(classId, termId).Any(pupil => pupil.Id == row.StudentId)).ToListAsync(stop)
             : null;
         return TypedResults.File(
-            ScoreWorkbook.ExamTemplate(subjects, pupils, tests, await grading.Get(stop), notes), ScoreWorkbook.ContentType, "exam.xlsx");
+            ScoreWorkbook.ExamTemplate(subjects, pupils, tests, await grading.Get(stop), notes), ExcelFile.ContentType, "exam.xlsx");
     }
 
     private static async Task<Results<Ok<ScorePreviewResponse>, ProblemHttpResult>> Preview(
         Guid classId, IFormFile file, [FromForm, Required, StringLength(200)] string title,
         [FromForm, Range(1, 1000)] decimal maxScore, UploadScoresService service, CancellationToken stop) =>
-        await service.Preview(classId, await Bytes(file, stop), title.Trim(), maxScore, stop) switch
+        await service.Preview(classId, await ExcelFile.Bytes(file, stop), title.Trim(), maxScore, stop) switch
         {
             ScorePreviewResponse preview => TypedResults.Ok(preview),
-            FileNotReadable => NotReadable(),
+            FileNotReadable => ExcelFile.NotReadable(),
             NoTerm => Problems.Conflict(Problems.NoCurrentTerm),
         };
 
@@ -74,10 +74,10 @@ public static class UploadScoresEndpoints
         Guid classId, IFormFile file, [FromForm, Required, StringLength(200)] string title,
         [FromForm, Range(1, 1000)] decimal maxScore, [FromForm, Required, StringLength(100)] string confirmCode,
         UploadScoresService service, CancellationToken stop) =>
-        await service.Save(classId, await Bytes(file, stop), file.FileName, title.Trim(), maxScore, confirmCode, stop) switch
+        await service.Save(classId, await ExcelFile.Bytes(file, stop), file.FileName, title.Trim(), maxScore, confirmCode, stop) switch
         {
             ScoresSaved saved => TypedResults.Ok(saved.Response),
-            FileNotReadable => NotReadable(),
+            FileNotReadable => ExcelFile.NotReadable(),
             NotThePreviewedFile => Problems.Conflict("This is not the file you previewed. Preview it again."),
             NothingToSave => Problems.Conflict("There is nothing to save in this file."),
             NoTerm => Problems.Conflict(Problems.NoCurrentTerm),
@@ -85,20 +85,20 @@ public static class UploadScoresEndpoints
 
     private static async Task<Results<Ok<ScorePreviewResponse>, ProblemHttpResult>> PreviewExam(
         Guid classId, IFormFile file, UploadScoresService service, CancellationToken stop) =>
-        await service.PreviewExam(classId, await Bytes(file, stop), stop) switch
+        await service.PreviewExam(classId, await ExcelFile.Bytes(file, stop), stop) switch
         {
             ScorePreviewResponse preview => TypedResults.Ok(preview),
-            FileNotReadable => NotReadable(),
+            FileNotReadable => ExcelFile.NotReadable(),
             NoTerm => Problems.Conflict(Problems.NoCurrentTerm),
         };
 
     private static async Task<Results<Ok<ExamFileSavedResponse>, ProblemHttpResult>> SaveExam(
         Guid classId, IFormFile file, [FromForm, Required, StringLength(100)] string confirmCode,
         UploadScoresService service, CancellationToken stop) =>
-        await service.SaveExam(classId, await Bytes(file, stop), confirmCode, stop) switch
+        await service.SaveExam(classId, await ExcelFile.Bytes(file, stop), confirmCode, stop) switch
         {
             ExamFileSavedResponse saved => TypedResults.Ok(saved),
-            FileNotReadable => NotReadable(),
+            FileNotReadable => ExcelFile.NotReadable(),
             NotThePreviewedFile => Problems.Conflict("This is not the file you previewed. Preview it again."),
             NothingToSave => Problems.Conflict("There is nothing to save in this file."),
             NoTerm => Problems.Conflict(Problems.NoCurrentTerm),
@@ -107,14 +107,4 @@ public static class UploadScoresEndpoints
             // The head changed the split in between.
             ScoreAboveMaximum => Problems.Conflict("What the exam counts for has changed. Preview the file again."),
         };
-
-    private static ProblemHttpResult NotReadable() =>
-        Problems.BadRequest("Use an .xlsx file of up to 2 MB, with at most 40 sheets and 1000 rows on each.");
-
-    private static async Task<byte[]> Bytes(IFormFile file, CancellationToken stop)
-    {
-        using var memory = new MemoryStream();
-        await file.CopyToAsync(memory, stop);
-        return memory.ToArray();
-    }
 }

@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using ClosedXML.Excel;
 
 namespace SchoolPortal.Api.Modules.Results;
@@ -8,11 +7,6 @@ namespace SchoolPortal.Api.Modules.Results;
 /// behaviour.</summary>
 public static class ScoreWorkbook
 {
-    public const string ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    public const int MaxFileBytes = 2 * 1024 * 1024;
-    private const long MaxUnpackedBytes = 50 * 1024 * 1024;
-    private const int MaxSheets = 40;
-    private const int MaxRows = 1000;
     private static readonly string[] TestColumns = ["Name", "Score", "Comment"];
 
     // Another title for the score, so a file of test scores cannot be saved as the exam by mistake.
@@ -131,18 +125,8 @@ public static class ScoreWorkbook
         IReadOnlySet<Guid> allowedSubjects, IReadOnlySet<Guid> alreadySaved, bool isExam = false,
         bool mayNote = false)
     {
-        try
+        return ExcelFile.Read(file, workbook =>
         {
-            // A small file can unpack into a huge one, so look before opening it.
-            using (var zip = new ZipArchive(new MemoryStream(file)))
-                if (zip.Entries.Sum(entry => entry.Length) > MaxUnpackedBytes)
-                    return null;
-
-            using var workbook = new XLWorkbook(new MemoryStream(file));
-            if (workbook.Worksheets.Count > MaxSheets
-                || workbook.Worksheets.Any(sheet => (sheet.LastRowUsed()?.RowNumber() ?? 0) > MaxRows))
-                return null;
-
             var idsByName = NamesFor(pupils).ToDictionary(
                 pair => pair.Value, pair => pair.Key, StringComparer.OrdinalIgnoreCase);
             var seen = new HashSet<Guid>();
@@ -167,12 +151,7 @@ public static class ScoreWorkbook
                     ? new SheetPreview(sheet.Name, subject!.Id, null, ReadRows(sheet, maxScore, idsByName, ScoreColumn(sheet, isExam)!.Value, isExam))
                     : new SheetPreview(sheet.Name, subject?.Id, problem, []);
             }
-        }
-        // The file comes from a person, and a damaged one makes the library throw many kinds of error.
-        catch (Exception)
-        {
-            return null;
-        }
+        });
     }
 
     /// <summary>Which column has the scores, or null when this is not the right template.</summary>

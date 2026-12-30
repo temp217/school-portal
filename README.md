@@ -57,7 +57,7 @@ If port 5432 is in use, stop the other database first (`docker ps` shows it).
 4. As the proprietor, add a term and make it current, then add a class, and invite the head and
    a teacher. When the teacher has accepted, assign them to the class with their user id from
    `GET /staff`. The head adds the subjects.
-5. Log in as the teacher to add pupils and invite parents.
+5. Log in as the teacher to add pupils (one at a time or from Excel) and invite parents.
 
 ## What every answer looks like
 
@@ -69,7 +69,7 @@ Check `status` first. Then read `data`, or show `message`. The HTTP code is stil
 { "status": false, "message": "Some fields are wrong. Correct them and try again.", "data": null, "errors": { "Phone": ["..."] } }
 ```
 
-`errors` is only there when fields are wrong. Files (photos and the Excel template) are sent as they are.
+`errors` is only there when fields are wrong. Files (photos and the Excel templates) are sent as they are.
 Endpoints return only their data. `Shared/Responses` adds the rest, for Swagger too.
 
 ## When somebody forgets their password
@@ -198,6 +198,20 @@ used. `GET /school/report-template` lists every blank. A wrong blank is refused 
 - A template cannot run scripts or load anything from outside. The logo is put inside the page. `ReportFiller` adds that rule to
   every page, and escapes everything that people typed. Keep both when changing it.
 
+## Add many pupils from Excel
+
+The class teacher adds pupils one at a time, or all together for their own class:
+
+1. `GET /classes/{id}/student-template` gives the empty file. Admission number, first name and last name are needed.
+   Gender and date of birth (day/month/year) can be left empty.
+2. `POST /classes/{id}/student-uploads/preview` checks the filled file and shows the problems of each row. Nothing is
+   saved. One wrong row stops the whole file.
+3. `POST /classes/{id}/student-uploads` with the same file and the `confirmCode` of the preview adds the pupils to
+   the class for the current term, each with a card code.
+
+A pupil who is in the school already, with the same number and name, is skipped and not changed. Photos and parents
+are added later, on the pupil's page.
+
 ## A new school year
 
 Add its first term and make it the current one. The head then opens each class and moves it up: everybody who was
@@ -224,6 +238,7 @@ the web service. Set the health check path to `/health`, and add these environme
 | `Authentication__Schemes__Bearer__SigningKeys__0__Value` | A new key from `openssl rand -base64 32`. Not the one on your computer |
 | `Cloudinary__CloudName`, `Cloudinary__ApiKey`, `Cloudinary__ApiSecret` | From Cloudinary |
 | `Cors__Origins__0` | The address of the web app, such as `https://app.example.com` |
+| `Swagger__Enabled` | `true` to open `/swagger` on the live server. Leave it out to hide it |
 | `RateLimits__AddressHeader` | `CF-Connecting-IP`, so that each person has their own login limit |
 
 Do not change the signing key later. Everybody would be logged out, and waiting invite codes would stop
@@ -271,4 +286,5 @@ Errors are in the service's **Logs** page. Search for `fail:`.
   always sets itself, or everybody shares one rate limit.
 - **The web app's address:** browsers may call the API only from addresses in `Cors:Origins`. Development
   allows `http://localhost:8081`. Set the real one, such as `Cors__Origins__0=https://app.example.com`.
-- Swagger is on in development only.
+- **Swagger** is off on a live server unless `Swagger__Enabled` is `true`. It opens no data without a login,
+  but shows every endpoint to anybody. Turn it off when the apps are finished.

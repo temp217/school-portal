@@ -32,6 +32,7 @@ public static class Endpoints
 
         // Students
         app.MapStudents();
+        app.MapUploadStudents();
         app.MapParents();
         app.MapPhotos();
 

@@ -156,7 +156,7 @@ public static class StudentEndpoints
         TypedResults.Ok(await db.Students.Where(row => row.Parents.Any(link => link.ParentId == currentUser.Id))
             .OrderBy(row => row.FirstName).Select(ToResponse(false)).ToListAsync(stop));
 
-    private static string NewCardCode() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+    internal static string NewCardCode() => Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 
     private static Task<bool> IsTaken(AppDbContext db, string admissionNo, Guid? except, CancellationToken stop) =>
         db.Students.AnyAsync(row => row.AdmissionNo == admissionNo && row.Id != except, stop);

@@ -55,6 +55,7 @@ builder.Services.AddScoped<InviteService>();
 builder.Services.AddScoped<ResetPasswordService>();
 builder.Services.AddFileStorage();
 builder.Services.AddSingleton<PhotoLinks>();
+builder.Services.AddScoped<UploadStudentsService>();
 builder.Services.AddScoped<UploadScoresService>();
 builder.Services.AddScoped<ClassResultsService>();
 builder.Services.AddScoped<GradingService>();
@@ -89,7 +90,9 @@ app.Services.GetRequiredService<JwtSettings>();
 app.Services.GetRequiredService<IFileStore>();
 
 app.UseErrorHandling();
-if (app.Environment.IsDevelopment())
+// Always on in development. On a live server only when Swagger:Enabled is true.
+var showsSwagger = app.Configuration.GetValue("Swagger:Enabled", app.Environment.IsDevelopment());
+if (showsSwagger)
     app.UseSwaggerPage();
 // Before the login check, because a browser asks for permission without sending the login.
 app.UseCors();
@@ -97,7 +100,7 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
-if (app.Environment.IsDevelopment())
+if (showsSwagger)
     app.MapOpenApi().AllowAnonymous();
 app.MapEndpoints();
 
