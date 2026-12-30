@@ -1,0 +1,12 @@
+# Only what the build needs. Secrets and local files must never be copied into an image.
+**
+!global.json
+!Directory.Build.props
+!src
+**/bin
+**/obj
+**/App_Data
+**/.env*
+**/*.user
+**/appsettings.Local.json
+**/.DS_Store

@@ -65,9 +65,9 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
                 "region": {
-                  "startLine": 2460,
+                  "startLine": 2482,
                   "startColumn": 21,
-                  "endLine": 2460,
+                  "endLine": 2482,
                   "endColumn": 51
                 }
               }
@@ -86,9 +86,9 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
                 "region": {
-                  "startLine": 3094,
+                  "startLine": 3116,
                   "startColumn": 21,
-                  "endLine": 3094,
+                  "endLine": 3116,
                   "endColumn": 36
                 }
               }
@@ -107,9 +107,9 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
                 "region": {
-                  "startLine": 3966,
+                  "startLine": 3988,
                   "startColumn": 21,
-                  "endLine": 3966,
+                  "endLine": 3988,
                   "endColumn": 46
                 }
               }
@@ -128,9 +128,9 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
                 "region": {
-                  "startLine": 3972,
+                  "startLine": 3994,
                   "startColumn": 21,
-                  "endLine": 3972,
+                  "endLine": 3994,
                   "endColumn": 51
                 }
               }
@@ -170,9 +170,9 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
                 "region": {
-                  "startLine": 2460,
+                  "startLine": 2482,
                   "startColumn": 21,
-                  "endLine": 2460,
+                  "endLine": 2482,
                   "endColumn": 51
                 }
               }
@@ -191,9 +191,9 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
                 "region": {
-                  "startLine": 3094,
+                  "startLine": 3116,
                   "startColumn": 21,
-                  "endLine": 3094,
+                  "endLine": 3116,
                   "endColumn": 36
                 }
               }
@@ -212,9 +212,9 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
                 "region": {
-                  "startLine": 3966,
+                  "startLine": 3988,
                   "startColumn": 21,
-                  "endLine": 3966,
+                  "endLine": 3988,
                   "endColumn": 46
                 }
               }
@@ -233,9 +233,9 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
                 "region": {
-                  "startLine": 3972,
+                  "startLine": 3994,
                   "startColumn": 21,
-                  "endLine": 3972,
+                  "endLine": 3994,
                   "endColumn": 51
                 }
               }
@@ -272,10 +272,10 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Students/Pupils/StudentEndpoints.cs",
                 "region": {
-                  "startLine": 87,
-                  "startColumn": 27,
-                  "endLine": 87,
-                  "endColumn": 113
+                  "startLine": 67,
+                  "startColumn": 20,
+                  "endLine": 67,
+                  "endColumn": 106
                 }
               }
             }
@@ -297,10 +297,10 @@
               "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Students/Pupils/StudentEndpoints.cs",
                 "region": {
-                  "startLine": 67,
-                  "startColumn": 20,
-                  "endLine": 67,
-                  "endColumn": 106
+                  "startLine": 87,
+                  "startColumn": 27,
+                  "endLine": 87,
+                  "endColumn": 113
                 }
               }
             }
@@ -311,27 +311,6 @@
               "LeftOffendingMethod": "ToLower",
               "RightOffendingMethod": null
             }
-          }
-        },
-        {
-          "ruleId": "CA1859",
-          "level": "note",
-          "message": "Change return type of method 'LockRegister' from 'System.Threading.Tasks.Task' to 'System.Threading.Tasks.Task<int>' for improved performance",
-          "locations": [
-            {
-              "resultFile": {
-                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Attendance/Register/RegisterEndpoints.cs",
-                "region": {
-                  "startLine": 135,
-                  "startColumn": 25,
-                  "endLine": 135,
-                  "endColumn": 37
-                }
-              }
-            }
-          ],
-          "properties": {
-            "warningLevel": 1
           }
         },
         {
@@ -379,6 +358,51 @@
           ],
           "properties": {
             "warningLevel": 1
+          }
+        },
+        {
+          "ruleId": "CA1859",
+          "level": "note",
+          "message": "Change return type of method 'LockRegister' from 'System.Threading.Tasks.Task' to 'System.Threading.Tasks.Task<int>' for improved performance",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Attendance/Register/RegisterEndpoints.cs",
+                "region": {
+                  "startLine": 135,
+                  "startColumn": 25,
+                  "endLine": 135,
+                  "endColumn": 37
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261230075555_ReportCards.cs",
+                "region": {
+                  "startLine": 73,
+                  "startColumn": 22,
+                  "endLine": 73,
+                  "endColumn": 55
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
           }
         },
         {
@@ -436,60 +460,12 @@
           "locations": [
             {
               "resultFile": {
-                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261230075555_ReportCards.cs",
-                "region": {
-                  "startLine": 73,
-                  "startColumn": 22,
-                  "endLine": 73,
-                  "endColumn": 55
-                }
-              }
-            }
-          ],
-          "properties": {
-            "warningLevel": 1,
-            "customProperties": {
-              "paramName": "columns"
-            }
-          }
-        },
-        {
-          "ruleId": "CA1861",
-          "level": "note",
-          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
-          "locations": [
-            {
-              "resultFile": {
                 "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261230012241_TeachersPerTerm.cs",
                 "region": {
                   "startLine": 44,
                   "startColumn": 22,
                   "endLine": 44,
                   "endColumn": 77
-                }
-              }
-            }
-          ],
-          "properties": {
-            "warningLevel": 1,
-            "customProperties": {
-              "paramName": "columns"
-            }
-          }
-        },
-        {
-          "ruleId": "CA1861",
-          "level": "note",
-          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
-          "locations": [
-            {
-              "resultFile": {
-                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229191059_AddLoginsInvitesAndApprovals.cs",
-                "region": {
-                  "startLine": 154,
-                  "startColumn": 22,
-                  "endLine": 154,
-                  "endColumn": 73
                 }
               }
             }
@@ -538,6 +514,30 @@
                   "startColumn": 22,
                   "endLine": 303,
                   "endColumn": 53
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229191059_AddLoginsInvitesAndApprovals.cs",
+                "region": {
+                  "startLine": 154,
+                  "startColumn": 22,
+                  "endLine": 154,
+                  "endColumn": 73
                 }
               }
             }

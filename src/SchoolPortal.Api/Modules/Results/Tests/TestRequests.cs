@@ -24,6 +24,13 @@ public sealed record AddTestRequest : IValidatableObject
     }
 }
 
+/// <summary>Every subject that has a test with this title is shown or hidden together.</summary>
+public sealed record TestTitleRequest
+{
+    [Required, StringLength(200)]
+    public required string Title { get; init; }
+}
+
 public sealed record ScoreEntry
 {
     public required Guid StudentId { get; init; }

@@ -132,10 +132,10 @@ It can name people, so git ignores it. Who changed scores, results and parent li
 |---|---|
 | Platform owner | Create a school and reset a proprietor's password, with the commands above |
 | Proprietor | Staff and their passwords, the report card template, terms, classes and their teachers, logo and colours. Sees pupils and results, but cannot change them |
-| Head | Terms, subjects, the subjects of each class, grades and the test/exam split, classes and their teachers, moving pupils and moving classes up, marking them as left, notices. Comments on, approves and releases results |
+| Head | Terms, subjects, the subjects of each class, grades and the test/exam split, classes and their teachers, moving pupils and moving classes up, marking them as left, notices. Comments on, approves, reopens and shows results |
 | Office | See all pupils and classes, scan at the gate, send notices |
 | Gate | Scan pupils in and out |
-| Class teacher | Everything for their own class this term: picking and adding pupils, parents and their passwords, photos, register, scores, results, comments and behaviour |
+| Class teacher | Everything for their own class this term: picking and adding pupils, parents and their passwords, photos, register, scores, results, comments and behaviour. Shows each test, and the approved results, to parents |
 | Subject teacher | Scores for their own subject in that class |
 | Parent | See their own children, answer notices |
 
@@ -205,6 +205,56 @@ in it in the last term goes to the next class, except those marked as repeating.
 finished with school. Pupils who already have a class stay there, so it is safe to run again. `POST
 /students/{id}/return` takes back a pupil who was marked as finished or left by mistake.
 
+## What parents see
+
+Saved test scores are hidden. The class teacher opens one test, in all its subjects, with `POST
+/classes/{id}/tests/show`, and parents get the alert then. `/tests/hide` closes it again. The head approves the
+term results, and then the class teacher or the head opens them with `/results/release`. Only the head can
+reopen them, which hides them too. Results of earlier terms stay open.
+
+## Put it on a server (Render)
+
+The `Dockerfile` builds the API. Render has no .NET of its own, so choose **Docker** as the language of
+the web service. Set the health check path to `/health`, and add these environment variables:
+
+| Name | Value |
+|---|---|
+| `ConnectionStrings__Database` | The address of the database, such as `postgresql://user:password@host/name` |
+| `Authentication__Schemes__Bearer__SigningKeys__0__Issuer` | `school-portal` |
+| `Authentication__Schemes__Bearer__SigningKeys__0__Value` | A new key from `openssl rand -base64 32`. Not the one on your computer |
+| `Cloudinary__CloudName`, `Cloudinary__ApiKey`, `Cloudinary__ApiSecret` | From Cloudinary |
+| `Cors__Origins__0` | The address of the web app, such as `https://app.example.com` |
+| `RateLimits__AddressHeader` | `CF-Connecting-IP`, so that each person has their own login limit |
+
+Do not change the signing key later. Everybody would be logged out, and waiting invite codes would stop
+working. Leave `ASPNETCORE_ENVIRONMENT` out, so that it is Production.
+
+**Tables.** The API does not change them when it starts. Run `migrate` before the first start, and again
+before each version with a new migration. From your computer, use the database's *external* address:
+
+```bash
+ConnectionStrings__Database="<external address>" dotnet run --project src/SchoolPortal.Api -- migrate
+```
+
+**The first school.** Use the live signing key too, or the invite code will not work on the server:
+
+```bash
+ConnectionStrings__Database="<external address>" \
+Authentication__Schemes__Bearer__SigningKeys__0__Value="<live key>" \
+dotnet run --project src/SchoolPortal.Api -- create-school --name "Hope School" --owner "Ada Obi" --phone +2348012345678
+```
+
+**Check the login limit once it is live.** This pretends to be a new person each time. The last answers
+must not be 401. If they all are, the header can be faked: remove `RateLimits__AddressHeader`.
+
+```bash
+for i in $(seq 1 40); do curl -s -o /dev/null -w '%{http_code} ' https://<your service>/auth/login \
+  -H "CF-Connecting-IP: 203.0.113.$i" -H 'Content-Type: application/json' \
+  -d "{\"phone\":\"+23480000010$((i + 10))\",\"password\":\"wrong-one\"}"; done
+```
+
+Errors are in the service's **Logs** page. Search for `fail:`.
+
 ## Before going live
 
 - **Push alerts are off.** In development they are written to the log. Elsewhere they wait in the
@@ -217,7 +267,8 @@ finished with school. Pupils who already have a class stay there, so it is safe 
 - **Pupil photos are held by Cloudinary**, an outside company. Say so when asking parents for consent.
 - **More than one server:** rate limits are counted per server, and the data protection keys that
   photo links use must be shared.
-- **Behind a proxy:** set up forwarded headers, or everybody shares one rate limit.
+- **Behind another proxy than Render's:** set `RateLimits__AddressHeader` to the header that the proxy
+  always sets itself, or everybody shares one rate limit.
 - **The web app's address:** browsers may call the API only from addresses in `Cors:Origins`. Development
   allows `http://localhost:8081`. Set the real one, such as `Cors__Origins__0=https://app.example.com`.
 - Swagger is on in development only.

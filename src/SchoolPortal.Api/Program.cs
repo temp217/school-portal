@@ -13,7 +13,7 @@ var connection = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Set ConnectionStrings:Database before starting the API.");
 
 // Shared
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connection));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(ConnectionStrings.Read(connection)));
 builder.Services.AddScoped<SchoolDatabase>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<SchoolClock>();
@@ -77,6 +77,8 @@ if (sendsReal || builder.Environment.IsDevelopment())
 
 var app = builder.Build();
 
+if (args is [MigrateCommand.Name])
+    return await MigrateCommand.Run(app.Services, Console.Out);
 if (args is [CreateSchoolCommand.Name, ..])
     return await CreateSchoolCommand.Run(app.Services, app.Configuration, Console.Out);
 if (args is [ResetPasswordCommand.Name, ..])

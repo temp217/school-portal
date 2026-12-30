@@ -42,15 +42,19 @@ public class ResultTests(ApiFixture api)
 
         await teacher.Post($"{url}/approve").Is(HttpStatusCode.Forbidden);
         await api.LoginAs(school.ProprietorId, school.Id).Post($"{url}/release").Is(HttpStatusCode.Forbidden);
-        await head.Post($"{url}/release").Is(HttpStatusCode.Conflict);
+        foreach (var person in new[] { school.SubjectTeacherId, school.OtherTeacherId, school.ParentId })
+            await api.LoginAs(person, school.Id).Post($"{url}/release").Is(HttpStatusCode.Forbidden);
+        await teacher.Post($"{url}/release").Is(HttpStatusCode.Conflict, "no approved results");
         await head.Post($"{url}/approve").Is(HttpStatusCode.OK);
         await teacher.Put($"{url}/exam-scores", Exam(school.MathsId, 60)).Is(HttpStatusCode.Conflict, "approved");
         Assert.Empty(await parent.Get<List<TermResultResponse>>(mine));
 
-        await head.Post($"{url}/release").Is(HttpStatusCode.OK);
+        // The class teacher opens what the head approved. The head may do it too, but not a second time.
+        await teacher.Post($"{url}/release").Is(HttpStatusCode.OK);
         await head.Post($"{url}/release").Is(HttpStatusCode.Conflict);
         var released = Assert.Single(await parent.Get<List<TermResultResponse>>(mine));
         Assert.Equal((57.5m, "Well done", "2026/2027 First"), (released.Average, released.TeacherComment, released.Term));
+        Assert.Equal("Primary 5 A", released.ClassName);
         Assert.Single(await parent.Get<List<AlertResponse>>("/alerts"), row => row.Type == AlertType.Result);
 
         await head.Post($"{url}/reopen").Is(HttpStatusCode.OK);

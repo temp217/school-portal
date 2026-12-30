@@ -18,7 +18,7 @@ public static class TermResultEndpoints
             .RequireAuthorization(Policies.Head).WithSummary("The head's comment");
         results.MapPost("/approve", Approve).RequireAuthorization(Policies.Head)
             .WithSummary("Lock the results. Parents still cannot see them");
-        results.MapPost("/release", Release).RequireAuthorization(Policies.Head)
+        results.MapPost("/release", Release).RequireAuthorization(Policies.ClassPlacer)
             .WithSummary("Show the approved results to parents, and alert them");
         results.MapPost("/reopen", Reopen).RequireAuthorization(Policies.Head)
             .WithSummary("Unlock the results to correct them. Hides them from parents again");
@@ -189,7 +189,7 @@ public static class TermResultEndpoints
         return TypedResults.Ok(await db.TermResults
             .Where(row => row.TermId == termId && db.PupilsIn(classId, termId).Any(pupil => pupil.Id == row.StudentId))
             .OrderBy(row => row.Student.LastName).ThenBy(row => row.Student.FirstName)
-            .Select(ToResponse(seesAll, mine)).ToListAsync(stop));
+            .Select(ToResponse(db, seesAll, mine)).ToListAsync(stop));
     }
 
     private static async Task<Ok<List<TermResultResponse>>> ForChild(
@@ -199,10 +199,11 @@ public static class TermResultEndpoints
         var seesDrafts = await access.HasRole(SchoolAccess.Office) || await access.IsClassTeacherOf(studentId);
         return TypedResults.Ok(await db.TermResults
             .Where(row => row.StudentId == studentId && (seesDrafts || row.ReleasedAt != null))
-            .OrderByDescending(row => row.Term.StartsOn).Select(ToResponse(true, [])).ToListAsync(stop));
+            .OrderByDescending(row => row.Term.StartsOn).Select(ToResponse(db, true, [])).ToListAsync(stop));
     }
 
-    private static Expression<Func<TermResult, TermResultResponse>> ToResponse(bool allSubjects, List<Guid> subjects) =>
+    private static Expression<Func<TermResult, TermResultResponse>> ToResponse(
+        AppDbContext db, bool allSubjects, List<Guid> subjects) =>
         row => new TermResultResponse(row.StudentId, row.Student.FirstName + " " + row.Student.LastName,
             row.Term.Session + " " + row.Term.Name, row.Average, row.TestPart,
             row.ReleasedAt != null ? ResultState.Released
@@ -212,7 +213,9 @@ public static class TermResultEndpoints
                 .Select(line => new ResultLineResponse(line.Subject.Name, line.TestTotal, line.ExamScore,
                     line.TestTotal + line.ExamScore, line.Grade)).ToList(), row.TermId,
             row.Behaviour.Where(_ => allSubjects).OrderBy(entry => entry.Trait)
-                .Select(entry => new BehaviourResponse(entry.Trait, entry.Rating)).ToList());
+                .Select(entry => new BehaviourResponse(entry.Trait, entry.Rating)).ToList(),
+            db.Enrolments.Where(place => place.StudentId == row.StudentId && place.TermId == row.TermId)
+                .Select(place => place.Class.Name + (place.Class.Arm == "" ? "" : " " + place.Class.Arm)).FirstOrDefault());
 
     private static Task<List<MissingExamResponse>> MissingExams(
         AppDbContext db, Guid classId, Guid termId, CancellationToken stop) =>

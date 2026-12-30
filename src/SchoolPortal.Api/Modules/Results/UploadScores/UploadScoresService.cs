@@ -4,7 +4,7 @@ using System.Text;
 namespace SchoolPortal.Api.Modules.Results;
 
 public sealed class UploadScoresService(
-    AppDbContext db, SchoolAccess access, AlertWriter alerts, ClassResultsService results, GradingService grading,
+    AppDbContext db, SchoolAccess access, ClassResultsService results, GradingService grading,
     ICurrentUser currentUser)
 {
     public async Task<PreviewScoresOutcome> Preview(
@@ -29,6 +29,7 @@ public sealed class UploadScoresService(
             Skipped(sheets) + Skipped(notes), sheets, [.. missing], notes);
     }
 
+    /// <summary>Parents get no alert yet. They get it when the class teacher shows them the test.</summary>
     public async Task<SaveScoresOutcome> Save(
         Guid classId, byte[] file, string fileName, string title, decimal maxScore, string confirmCode,
         CancellationToken stop)
@@ -51,7 +52,6 @@ public sealed class UploadScoresService(
         };
         db.ScoreUploads.Add(upload);
 
-        var lines = new Dictionary<Guid, List<string>>();
         foreach (var group in Good(sheets).GroupBy(item => item.Sheet))
         {
             var test = new SubjectTest
@@ -60,22 +60,13 @@ public sealed class UploadScoresService(
                 MaxScore = maxScore, ScoreUploadId = upload.Id
             };
             db.Tests.Add(test);
-            foreach (var (_, row) in group)
+            db.TestScores.AddRange(group.Select(item => new TestScore
             {
-                var studentId = row.StudentId!.Value;
-                db.TestScores.Add(new TestScore
-                {
-                    TestId = test.Id, StudentId = studentId, Score = row.Score!.Value, Comment = row.Comment
-                });
-                if (!lines.TryGetValue(studentId, out var subjects))
-                    lines[studentId] = subjects = [];
-                subjects.Add($"{group.Key.SheetName.Trim()} {row.Score:0.##}/{maxScore:0.##}");
-            }
+                TestId = test.Id, StudentId = item.Row.StudentId!.Value, Score = item.Row.Score!.Value,
+                Comment = item.Row.Comment
+            }));
         }
 
-        // One alert for each child, however many subjects are in the file.
-        await alerts.AddForChildren(lines.Keys, AlertType.Score, $"Scores: {title}",
-            id => $"{pupils.Single(pupil => pupil.Id == id).FirstName}: {string.Join(", ", lines[id])}", stop);
         db.Audit(currentUser.Id, "ScoresUploaded", $"ScoreUploads/{upload.Id}",
             $"{title}, {upload.RowsSent} saved, {upload.RowsSkipped} skipped");
         await db.SaveChangesAsync(stop);
@@ -93,7 +84,7 @@ public sealed class UploadScoresService(
         return PreviewOf(sheets.Sheets, sheets.Notes, pupils, CodeFor(file, ExamTitle, highest));
     }
 
-    /// <summary>Parents get no alert, because they see exam scores only when the head releases the results.</summary>
+    /// <summary>Parents get no alert, because they see exam scores only when the approved results are released.</summary>
     public async Task<SaveExamFileOutcome> SaveExam(
         Guid classId, byte[] file, string confirmCode, CancellationToken stop)
     {

@@ -53,10 +53,11 @@ dashboard.
 5. **Test scores:** one Excel file per class, with one sheet per subject. The sheet name is the
    subject name. Columns are Name, Score, Comment. First return a preview showing unknown sheets,
    unknown or repeated names, missing scores and scores above the maximum. Save only after the
-   teacher confirms. Send each parent one alert per child, covering all subjects. Also add a template
+   teacher confirms. Parents see a test, and get one alert per child covering all subjects, only when
+   the class teacher shows it. Also add a template
    download with the subjects and pupil names filled in. Use ClosedXML.
-6. **Term results:** calculate totals, averages and grades, then the head approves and releases.
-   Parents see nothing before release.
+6. **Term results:** calculate totals, averages and grades, then the head approves, and the
+   class teacher or the head releases. Parents see nothing before release.
 7. **Notices**, yes/no replies, push alerts and SMS backup. Put SMS and push behind interfaces, with
    a fake sender for development. Do not send real messages.
 

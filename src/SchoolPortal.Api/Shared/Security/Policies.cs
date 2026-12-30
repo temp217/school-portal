@@ -21,7 +21,8 @@ public static class Policies
     /// <summary>The class teacher of {classId}.</summary>
     public const string ClassTeacher = nameof(ClassTeacher);
 
-    /// <summary>The class teacher of {classId}, or the head. They choose who is in the class.</summary>
+    /// <summary>The class teacher of {classId}, or the head. They choose who is in the class, and open its
+    /// approved results for parents.</summary>
     public const string ClassPlacer = nameof(ClassPlacer);
 
     /// <summary>Any teacher in {classId}, for their own subjects.</summary>

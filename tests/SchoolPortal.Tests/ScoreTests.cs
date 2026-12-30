@@ -65,7 +65,7 @@ public class ScoreTests(ApiFixture api)
     }
 
     [Fact]
-    public async Task Confirming_saves_once_and_sends_one_alert_for_all_subjects()
+    public async Task Confirming_saves_once_and_parents_see_it_when_the_class_teacher_shows_it()
     {
         var school = await TestSchool.Create(api, Stop);
         var teacher = api.LoginAs(school.TeacherId, school.Id);
@@ -80,11 +80,39 @@ public class ScoreTests(ApiFixture api)
 
         Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.OK);
         Assert.Equal(2, answers.Count(answer => answer.StatusCode == HttpStatusCode.Conflict));
-        Assert.Equal("Ada: Maths 15.5/20, English 12/20",
+        var mine = $"/students/{school.PupilId}/scores";
+        Assert.Empty(await parent.Get<List<AlertResponse>>("/alerts"));
+        Assert.Empty(await parent.Get<List<ChildScoreResponse>>(mine));
+        Assert.Equal(2, (await teacher.Get<List<ChildScoreResponse>>(mine)).Count);
+
+        var tests = $"/classes/{school.ClassId}/tests";
+        var test = new { title = "Test 1" };
+        foreach (var person in new[] { school.HeadId, school.SubjectTeacherId, school.OtherTeacherId, school.ParentId })
+            foreach (var step in new[] { "show", "hide" })
+                await api.LoginAs(person, school.Id).Post($"{tests}/{step}", test).Is(HttpStatusCode.Forbidden);
+        await teacher.Post($"{tests}/show", new { title = "Test 9" }).Is(HttpStatusCode.Conflict, "no hidden test");
+
+        // A double press shows it once, with one alert for all subjects.
+        answers = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => teacher.Post($"{tests}/show", test)));
+        Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.OK);
+        Assert.Equal("Ada: English 12/20, Maths 15.5/20",
             Assert.Single(await parent.Get<List<AlertResponse>>("/alerts")).Body);
-        Assert.Equal(2, (await parent.Get<List<ChildScoreResponse>>($"/students/{school.PupilId}/scores")).Count);
+        Assert.Equal(2, (await parent.Get<List<ChildScoreResponse>>(mine)).Count);
+        Assert.All(await teacher.Get<List<TestResponse>>(tests), row => Assert.True(row.ParentsCanSee));
+
+        await teacher.Post(tests, new
+        {
+            subjectId = school.MathsId, title = "Test 2", maxScore = 10,
+            scores = new[] { new { studentId = school.PupilId, score = 9 } }
+        }).Is(HttpStatusCode.OK);
+        Assert.DoesNotContain(await parent.Get<List<ChildScoreResponse>>(mine), row => row.Title == "Test 2");
+        Assert.Single(await parent.Get<List<AlertResponse>>("/alerts"));
+
+        await teacher.Post($"{tests}/hide", test).Is(HttpStatusCode.OK);
+        Assert.Empty(await parent.Get<List<ChildScoreResponse>>(mine));
         await using var db = api.OpenDatabase(school.Id);
-        Assert.Equal("ScoresUploaded", (await db.AuditLogs.SingleAsync(Stop)).Action);
+        Assert.Equal(["ScoresHidden", "ScoresShown", "ScoresTyped", "ScoresUploaded"],
+            await db.AuditLogs.Select(row => row.Action).OrderBy(action => action).ToListAsync(Stop));
     }
 
     [Fact]

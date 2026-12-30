@@ -33,6 +33,9 @@ public class SubjectTest : SchoolEntity
     public required string Title { get; set; }
     public decimal MaxScore { get; set; } = 20;
 
+    /// <summary>Set by the class teacher. Empty means parents cannot see the scores yet.</summary>
+    public DateTimeOffset? ShownAt { get; set; }
+
     /// <summary>Empty when the teacher typed the scores instead of uploading them.</summary>
     public Guid? ScoreUploadId { get; set; }
     public ScoreUpload? ScoreUpload { get; set; }
