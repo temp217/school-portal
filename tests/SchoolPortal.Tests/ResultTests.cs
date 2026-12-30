@@ -62,5 +62,5 @@ public class ResultTests(ApiFixture api)
 
     [Theory]
     [InlineData(70, "A"), InlineData(69.99, "B"), InlineData(50, "C"), InlineData(45, "D"), InlineData(40, "E"), InlineData(39.99, "F")]
-    public void Grades(decimal total, string grade) => Assert.Equal(grade, GradeScale.For(total));
+    public void Grades(decimal total, string grade) => Assert.Equal(grade, GradeScale.Default.For(total));
 }

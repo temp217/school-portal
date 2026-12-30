@@ -9,7 +9,7 @@ public static class TermResultEndpoints
         var tagged = app.MapGroup("").WithTags("Term results");
         var results = tagged.MapGroup("/classes/{classId:guid}/results");
         results.MapPut("/exam-scores", SaveExamScores).RequireAuthorization(Policies.ClassMarker)
-            .WithSummary("Enter the exam scores for one subject, out of 60");
+            .WithSummary("Enter the exam scores for one subject. GET /school/grading says out of how much");
         results.MapPost("/calculate", Calculate).RequireAuthorization(Policies.ClassTeacher)
             .WithSummary("Work out totals, averages and grades. Safe to run again");
         results.MapPut("/{studentId:guid}/teacher-comment", TeacherComment)
@@ -45,6 +45,7 @@ public static class TermResultEndpoints
             ExamScoresSet => TypedResults.NoContent(),
             PupilNotInClass => Problems.BadRequest("One or more of these pupils is not in this class."),
             ResultsLocked => Problems.Conflict(ClassResultsService.Locked),
+            ScoreAboveMaximum problem => Problems.BadRequest($"The exam is out of {problem.Highest}, and a score is above that."),
         };
     }
 
@@ -203,13 +204,15 @@ public static class TermResultEndpoints
 
     private static Expression<Func<TermResult, TermResultResponse>> ToResponse(bool allSubjects, List<Guid> subjects) =>
         row => new TermResultResponse(row.StudentId, row.Student.FirstName + " " + row.Student.LastName,
-            row.Term.Session + " " + row.Term.Name, row.Average,
+            row.Term.Session + " " + row.Term.Name, row.Average, row.TestPart,
             row.ReleasedAt != null ? ResultState.Released
                 : row.ApprovedAt != null ? ResultState.Approved : ResultState.Draft,
             row.TeacherComment, row.HeadComment, row.Lines
                 .Where(line => allSubjects || subjects.Contains(line.SubjectId)).OrderBy(line => line.Subject.Name)
                 .Select(line => new ResultLineResponse(line.Subject.Name, line.TestTotal, line.ExamScore,
-                    line.TestTotal + line.ExamScore, line.Grade)).ToList());
+                    line.TestTotal + line.ExamScore, line.Grade)).ToList(), row.TermId,
+            row.Behaviour.Where(_ => allSubjects).OrderBy(entry => entry.Trait)
+                .Select(entry => new BehaviourResponse(entry.Trait, entry.Rating)).ToList());
 
     private static Task<List<MissingExamResponse>> MissingExams(
         AppDbContext db, Guid classId, Guid termId, CancellationToken stop) =>

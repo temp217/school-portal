@@ -1,0 +1,1256 @@
+{
+  "$schema": "http://json.schemastore.org/sarif-1.0.0",
+  "version": "1.0.0",
+  "runs": [
+    {
+      "tool": {
+        "name": "Microsoft (R) Visual C# Compiler",
+        "version": "5.12.0.0",
+        "fileVersion": "5.12.0-1.26569.104 (d203efbcc95e6e682202de9bfe890a1bfd20a3f9)",
+        "semanticVersion": "5.12.0",
+        "language": "en-NG"
+      },
+      "results": [
+        {
+          "ruleId": "SYSLIB1044",
+          "level": "note",
+          "message": "The regex generator couldn't generate a complete source implementation for the specified regular expression due to an internal limitation. See the explanation in the generated source for more details.",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Results/ReportCards/ReportFiller.cs",
+                "region": {
+                  "startLine": 38,
+                  "startColumn": 5,
+                  "endLine": 40,
+                  "endColumn": 43
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1
+          }
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatableTypeInfo' of 'bool GeneratedValidatableInfoResolver.TryGetValidatableTypeInfo(Type type, out IValidatableTypeInfo? validatableTypeInfo)' doesn't match implicitly implemented member 'bool IValidatableInfoResolver.TryGetValidatableTypeInfo(Type type, out IValidatableTypeInfo? validatableTypeInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 67,
+                  "startColumn": 21,
+                  "endLine": 67,
+                  "endColumn": 46
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatableParameterInfo' of 'bool GeneratedValidatableInfoResolver.TryGetValidatableParameterInfo(ParameterInfo parameterInfo, out IValidatableParameterInfo? validatableParameterInfo)' doesn't match implicitly implemented member 'bool IValidatableInfoResolver.TryGetValidatableParameterInfo(ParameterInfo parameterInfo, out IValidatableParameterInfo? validatableParameterInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 2460,
+                  "startColumn": 21,
+                  "endLine": 2460,
+                  "endColumn": 51
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatablePropertyInfo' of 'bool ValidatableTypeInfo.TryFindProperty(string propertyName, ValidationOptions validationOptions, out IValidatablePropertyInfo? validatablePropertyInfo)' doesn't match implicitly implemented member 'bool IValidatableTypeInfo.TryFindProperty(string propertyName, ValidationOptions validationOptions, out IValidatablePropertyInfo? validatablePropertyInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 3094,
+                  "startColumn": 21,
+                  "endLine": 3094,
+                  "endColumn": 36
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatableTypeInfo' of 'bool RuntimeValidatableParameterInfoResolver.TryGetValidatableTypeInfo(Type type, out IValidatableTypeInfo? validatableTypeInfo)' doesn't match implicitly implemented member 'bool IValidatableInfoResolver.TryGetValidatableTypeInfo(Type type, out IValidatableTypeInfo? validatableTypeInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 3966,
+                  "startColumn": 21,
+                  "endLine": 3966,
+                  "endColumn": 46
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatableParameterInfo' of 'bool RuntimeValidatableParameterInfoResolver.TryGetValidatableParameterInfo(ParameterInfo parameterInfo, out IValidatableParameterInfo? validatableParameterInfo)' doesn't match implicitly implemented member 'bool IValidatableInfoResolver.TryGetValidatableParameterInfo(ParameterInfo parameterInfo, out IValidatableParameterInfo? validatableParameterInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 3972,
+                  "startColumn": 21,
+                  "endLine": 3972,
+                  "endColumn": 51
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatableTypeInfo' of 'bool GeneratedValidatableInfoResolver.TryGetValidatableTypeInfo(Type type, out IValidatableTypeInfo? validatableTypeInfo)' doesn't match implicitly implemented member 'bool IValidatableInfoResolver.TryGetValidatableTypeInfo(Type type, out IValidatableTypeInfo? validatableTypeInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 67,
+                  "startColumn": 21,
+                  "endLine": 67,
+                  "endColumn": 46
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatableParameterInfo' of 'bool GeneratedValidatableInfoResolver.TryGetValidatableParameterInfo(ParameterInfo parameterInfo, out IValidatableParameterInfo? validatableParameterInfo)' doesn't match implicitly implemented member 'bool IValidatableInfoResolver.TryGetValidatableParameterInfo(ParameterInfo parameterInfo, out IValidatableParameterInfo? validatableParameterInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 2460,
+                  "startColumn": 21,
+                  "endLine": 2460,
+                  "endColumn": 51
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatablePropertyInfo' of 'bool ValidatableTypeInfo.TryFindProperty(string propertyName, ValidationOptions validationOptions, out IValidatablePropertyInfo? validatablePropertyInfo)' doesn't match implicitly implemented member 'bool IValidatableTypeInfo.TryFindProperty(string propertyName, ValidationOptions validationOptions, out IValidatablePropertyInfo? validatablePropertyInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 3094,
+                  "startColumn": 21,
+                  "endLine": 3094,
+                  "endColumn": 36
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatableTypeInfo' of 'bool RuntimeValidatableParameterInfoResolver.TryGetValidatableTypeInfo(Type type, out IValidatableTypeInfo? validatableTypeInfo)' doesn't match implicitly implemented member 'bool IValidatableInfoResolver.TryGetValidatableTypeInfo(Type type, out IValidatableTypeInfo? validatableTypeInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 3966,
+                  "startColumn": 21,
+                  "endLine": 3966,
+                  "endColumn": 46
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CS8767",
+          "level": "error",
+          "message": "Nullability of reference types in type of parameter 'validatableParameterInfo' of 'bool RuntimeValidatableParameterInfoResolver.TryGetValidatableParameterInfo(ParameterInfo parameterInfo, out IValidatableParameterInfo? validatableParameterInfo)' doesn't match implicitly implemented member 'bool IValidatableInfoResolver.TryGetValidatableParameterInfo(ParameterInfo parameterInfo, out IValidatableParameterInfo? validatableParameterInfo)' (possibly because of nullability attributes).",
+          "suppressionStates": [
+            "suppressedInSource"
+          ],
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/obj/Debug/net11.0/Microsoft.Extensions.Validation.ValidationsGenerator/Microsoft.Extensions.Validation.ValidationsGenerator/ValidatableInfoResolver.g.cs",
+                "region": {
+                  "startLine": 3972,
+                  "startColumn": 21,
+                  "endLine": 3972,
+                  "endColumn": 51
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "CA1873",
+          "level": "note",
+          "message": "Evaluation of this argument may be expensive and unnecessary if logging is disabled (array creation)",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Notifications/Push/PushSender.cs",
+                "region": {
+                  "startLine": 14,
+                  "startColumn": 9,
+                  "endLine": 14,
+                  "endColumn": 70
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1
+          }
+        },
+        {
+          "ruleId": "CA1862",
+          "level": "note",
+          "message": "Prefer the string comparison method overload of 'string.Contains(string)' that takes a 'StringComparison' enum value to perform a case-insensitive comparison, but keep in mind that this might cause subtle changes in behavior, so make sure to conduct thorough testing after applying the suggestion, or if culturally sensitive comparison is not required, consider using 'StringComparison.OrdinalIgnoreCase'",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Students/Pupils/StudentEndpoints.cs",
+                "region": {
+                  "startLine": 87,
+                  "startColumn": 27,
+                  "endLine": 87,
+                  "endColumn": 113
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "LeftOffendingMethod": "ToLower",
+              "RightOffendingMethod": null
+            }
+          }
+        },
+        {
+          "ruleId": "CA1862",
+          "level": "note",
+          "message": "Prefer the string comparison method overload of 'string.Contains(string)' that takes a 'StringComparison' enum value to perform a case-insensitive comparison, but keep in mind that this might cause subtle changes in behavior, so make sure to conduct thorough testing after applying the suggestion, or if culturally sensitive comparison is not required, consider using 'StringComparison.OrdinalIgnoreCase'",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Students/Pupils/StudentEndpoints.cs",
+                "region": {
+                  "startLine": 67,
+                  "startColumn": 20,
+                  "endLine": 67,
+                  "endColumn": 106
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "LeftOffendingMethod": "ToLower",
+              "RightOffendingMethod": null
+            }
+          }
+        },
+        {
+          "ruleId": "CA1859",
+          "level": "note",
+          "message": "Change return type of method 'LockRegister' from 'System.Threading.Tasks.Task' to 'System.Threading.Tasks.Task<int>' for improved performance",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Attendance/Register/RegisterEndpoints.cs",
+                "region": {
+                  "startLine": 135,
+                  "startColumn": 25,
+                  "endLine": 135,
+                  "endColumn": 37
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1
+          }
+        },
+        {
+          "ruleId": "CA1862",
+          "ruleKey": "CA1862-001",
+          "level": "note",
+          "message": "Prefer using 'string.Equals(string, StringComparison)' to perform a case-insensitive comparison, but keep in mind that this might cause subtle changes in behavior, so make sure to conduct thorough testing after applying the suggestion, or if culturally sensitive comparison is not required, consider using 'StringComparison.OrdinalIgnoreCase'",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Schools/Subjects/SubjectEndpoints.cs",
+                "region": {
+                  "startLine": 47,
+                  "startColumn": 37,
+                  "endLine": 47,
+                  "endColumn": 73
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "LeftOffendingMethod": "ToLower",
+              "RightOffendingMethod": "ToLower"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1859",
+          "level": "note",
+          "message": "Change return type of method 'Revoke' from 'System.Threading.Tasks.Task' to 'System.Threading.Tasks.Task<int>' for improved performance",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Modules/Identity/Sessions/SessionService.cs",
+                "region": {
+                  "startLine": 68,
+                  "startColumn": 18,
+                  "endLine": 68,
+                  "endColumn": 24
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261230012241_TeachersPerTerm.cs",
+                "region": {
+                  "startLine": 90,
+                  "startColumn": 22,
+                  "endLine": 90,
+                  "endColumn": 67
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261230015847_SubjectsPerClass.cs",
+                "region": {
+                  "startLine": 50,
+                  "startColumn": 22,
+                  "endLine": 50,
+                  "endColumn": 54
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261230075555_ReportCards.cs",
+                "region": {
+                  "startLine": 73,
+                  "startColumn": 22,
+                  "endLine": 73,
+                  "endColumn": 55
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261230012241_TeachersPerTerm.cs",
+                "region": {
+                  "startLine": 44,
+                  "startColumn": 22,
+                  "endLine": 44,
+                  "endColumn": 77
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229191059_AddLoginsInvitesAndApprovals.cs",
+                "region": {
+                  "startLine": 154,
+                  "startColumn": 22,
+                  "endLine": 154,
+                  "endColumn": 73
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229191059_AddLoginsInvitesAndApprovals.cs",
+                "region": {
+                  "startLine": 293,
+                  "startColumn": 22,
+                  "endLine": 293,
+                  "endColumn": 64
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229191059_AddLoginsInvitesAndApprovals.cs",
+                "region": {
+                  "startLine": 303,
+                  "startColumn": 22,
+                  "endLine": 303,
+                  "endColumn": 53
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229191059_AddLoginsInvitesAndApprovals.cs",
+                "region": {
+                  "startLine": 172,
+                  "startColumn": 22,
+                  "endLine": 172,
+                  "endColumn": 69
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229191059_AddLoginsInvitesAndApprovals.cs",
+                "region": {
+                  "startLine": 193,
+                  "startColumn": 22,
+                  "endLine": 193,
+                  "endColumn": 49
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 787,
+                  "startColumn": 22,
+                  "endLine": 787,
+                  "endColumn": 55
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 797,
+                  "startColumn": 22,
+                  "endLine": 797,
+                  "endColumn": 53
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 807,
+                  "startColumn": 22,
+                  "endLine": 807,
+                  "endColumn": 49
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 822,
+                  "startColumn": 22,
+                  "endLine": 822,
+                  "endColumn": 51
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 828,
+                  "startColumn": 22,
+                  "endLine": 828,
+                  "endColumn": 55
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 838,
+                  "startColumn": 22,
+                  "endLine": 838,
+                  "endColumn": 57
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 844,
+                  "startColumn": 22,
+                  "endLine": 844,
+                  "endColumn": 67
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 887,
+                  "startColumn": 22,
+                  "endLine": 887,
+                  "endColumn": 53
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 903,
+                  "startColumn": 22,
+                  "endLine": 903,
+                  "endColumn": 55
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 908,
+                  "startColumn": 22,
+                  "endLine": 908,
+                  "endColumn": 56
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 924,
+                  "startColumn": 22,
+                  "endLine": 924,
+                  "endColumn": 51
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 934,
+                  "startColumn": 22,
+                  "endLine": 934,
+                  "endColumn": 55
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 960,
+                  "startColumn": 22,
+                  "endLine": 960,
+                  "endColumn": 55
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 980,
+                  "startColumn": 22,
+                  "endLine": 980,
+                  "endColumn": 59
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 991,
+                  "startColumn": 22,
+                  "endLine": 991,
+                  "endColumn": 60
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 1048,
+                  "startColumn": 22,
+                  "endLine": 1048,
+                  "endColumn": 55
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 1074,
+                  "startColumn": 22,
+                  "endLine": 1074,
+                  "endColumn": 57
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 1080,
+                  "startColumn": 22,
+                  "endLine": 1080,
+                  "endColumn": 54
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 1086,
+                  "startColumn": 22,
+                  "endLine": 1086,
+                  "endColumn": 50
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 1097,
+                  "startColumn": 22,
+                  "endLine": 1097,
+                  "endColumn": 53
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 1115,
+                  "startColumn": 22,
+                  "endLine": 1115,
+                  "endColumn": 61
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 1121,
+                  "startColumn": 22,
+                  "endLine": 1121,
+                  "endColumn": 64
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        },
+        {
+          "ruleId": "CA1861",
+          "level": "note",
+          "message": "Prefer 'static readonly' fields over constant array arguments if the called method is called repeatedly and is not mutating the passed array",
+          "locations": [
+            {
+              "resultFile": {
+                "uri": "file:///Users/elvisonobo/Downloads/SchoolPortal/src/SchoolPortal.Api/Shared/Database/Migrations/20261229183724_InitialCreate.cs",
+                "region": {
+                  "startLine": 1156,
+                  "startColumn": 22,
+                  "endLine": 1156,
+                  "endColumn": 53
+                }
+              }
+            }
+          ],
+          "properties": {
+            "warningLevel": 1,
+            "customProperties": {
+              "paramName": "columns"
+            }
+          }
+        }
+      ],
+      "rules": {
+        "CA1859": {
+          "id": "CA1859",
+          "shortDescription": "Use concrete types when possible for improved performance",
+          "fullDescription": "Using concrete types avoids virtual or interface call overhead and enables inlining.",
+          "defaultLevel": "note",
+          "helpUri": "https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1859",
+          "properties": {
+            "category": "Performance",
+            "isEnabledByDefault": true,
+            "tags": [
+              "Telemetry",
+              "EnabledRuleInAggressiveMode"
+            ]
+          }
+        },
+        "CA1861": {
+          "id": "CA1861",
+          "shortDescription": "Avoid constant arrays as arguments",
+          "fullDescription": "Constant arrays passed as arguments are not reused when called repeatedly, which implies a new array is created each time. Consider extracting them to 'static readonly' fields to improve performance if the passed array is not mutated within the called method.",
+          "defaultLevel": "note",
+          "helpUri": "https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1861",
+          "properties": {
+            "category": "Performance",
+            "isEnabledByDefault": true,
+            "tags": [
+              "Telemetry",
+              "EnabledRuleInAggressiveMode"
+            ]
+          }
+        },
+        "CA1862": {
+          "id": "CA1862",
+          "shortDescription": "Use the 'StringComparison' method overloads to perform case-insensitive string comparisons",
+          "fullDescription": "Avoid calling 'ToLower', 'ToUpper', 'ToLowerInvariant' and 'ToUpperInvariant' to perform case-insensitive string comparisons because they lead to an allocation. Instead, prefer calling the method overloads of 'Contains', 'IndexOf' and 'StartsWith' that take a 'StringComparison' enum value to perform case-insensitive comparisons. Switching to using an overload that takes a 'StringComparison' might cause subtle changes in behavior, so it's important to conduct thorough testing after applying the suggestion. Additionally, if a culturally sensitive comparison is not required, consider using 'StringComparison.OrdinalIgnoreCase'.",
+          "defaultLevel": "note",
+          "helpUri": "https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1862",
+          "properties": {
+            "category": "Performance",
+            "isEnabledByDefault": true,
+            "tags": [
+              "Telemetry",
+              "EnabledRuleInAggressiveMode"
+            ]
+          }
+        },
+        "CA1862-001": {
+          "id": "CA1862",
+          "shortDescription": "Use the 'StringComparison' method overloads to perform case-insensitive string comparisons",
+          "fullDescription": "Avoid calling 'ToLower', 'ToUpper', 'ToLowerInvariant' and 'ToUpperInvariant' to perform case-insensitive string comparisons, as in 'string.ToLower() == string.ToLower()', because they lead to an allocation. Instead, use 'string.Equals(string, StringComparison)' to perform case-insensitive comparisons. Switching to using an overload that takes a 'StringComparison' might cause subtle changes in behavior, so it's important to conduct thorough testing after applying the suggestion. Additionally, if a culturally sensitive comparison is not required, consider using 'StringComparison.OrdinalIgnoreCase'.",
+          "defaultLevel": "note",
+          "helpUri": "https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1862",
+          "properties": {
+            "category": "Performance",
+            "isEnabledByDefault": true,
+            "tags": [
+              "Telemetry",
+              "EnabledRuleInAggressiveMode"
+            ]
+          }
+        },
+        "CA1873": {
+          "id": "CA1873",
+          "shortDescription": "Avoid potentially expensive logging",
+          "fullDescription": "In many situations, logging is disabled or set to a log level that results in an unnecessary evaluation for this argument.",
+          "defaultLevel": "note",
+          "helpUri": "https://learn.microsoft.com/dotnet/fundamentals/code-analysis/quality-rules/ca1873",
+          "properties": {
+            "category": "Performance",
+            "isEnabledByDefault": true,
+            "tags": [
+              "Telemetry",
+              "EnabledRuleInAggressiveMode"
+            ]
+          }
+        },
+        "CS8767": {
+          "id": "CS8767",
+          "shortDescription": "Nullability of reference types in type of parameter doesn't match implicitly implemented member (possibly because of nullability attributes).",
+          "defaultLevel": "warning",
+          "helpUri": "https://msdn.microsoft.com/query/roslyn.query?appId=roslyn&k=k(CS8767)",
+          "properties": {
+            "category": "Compiler",
+            "isEnabledByDefault": true,
+            "tags": [
+              "Compiler",
+              "Telemetry"
+            ]
+          }
+        },
+        "SYSLIB1044": {
+          "id": "SYSLIB1044",
+          "shortDescription": "Regex generator limitation reached.",
+          "defaultLevel": "note",
+          "helpUri": "https://learn.microsoft.com/dotnet/fundamentals/syslib-diagnostics/syslib1044",
+          "properties": {
+            "category": "Performance",
+            "isEnabledByDefault": true
+          }
+        }
+      }
+    }
+  ]
+}

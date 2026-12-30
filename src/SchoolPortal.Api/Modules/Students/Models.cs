@@ -4,7 +4,7 @@ using SchoolPortal.Api.Shared.Domain;
 
 namespace SchoolPortal.Api.Modules.Students;
 
-public enum StudentStatus { Active, Left }
+public enum StudentStatus { Active, Left, Finished }
 public enum Gender { Female, Male }
 public enum Relationship { Mother, Father, Guardian }
 

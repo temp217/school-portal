@@ -11,7 +11,7 @@ public static class UploadScoresEndpoints
         uploads.MapGet("/score-template", Template)
             .WithSummary("Download the Excel file with your subjects and the pupil names filled in");
         uploads.MapGet("/exam-template", ExamTemplate)
-            .WithSummary("Download the Excel file for exam scores, out of 60, with the test scores so far filled in");
+            .WithSummary("Download the Excel file for exam scores, with the test scores so far filled in, and a sheet for comments and behaviour");
         uploads.MapPost("/exam-uploads/preview", PreviewExam).DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(ScoreWorkbook.MaxFileBytes + 100_000))
             .WithSummary("Check an Excel file of exam scores. Nothing is saved");
@@ -27,15 +27,15 @@ public static class UploadScoresEndpoints
     }
 
     private static Task<Results<FileContentHttpResult, ProblemHttpResult>> Template(
-        Guid classId, AppDbContext db, SchoolAccess access, CancellationToken stop) =>
-        MakeTemplate(classId, false, db, access, stop);
+        Guid classId, AppDbContext db, SchoolAccess access, GradingService grading, CancellationToken stop) =>
+        MakeTemplate(classId, false, db, access, grading, stop);
 
     private static Task<Results<FileContentHttpResult, ProblemHttpResult>> ExamTemplate(
-        Guid classId, AppDbContext db, SchoolAccess access, CancellationToken stop) =>
-        MakeTemplate(classId, true, db, access, stop);
+        Guid classId, AppDbContext db, SchoolAccess access, GradingService grading, CancellationToken stop) =>
+        MakeTemplate(classId, true, db, access, grading, stop);
 
     private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> MakeTemplate(
-        Guid classId, bool isExam, AppDbContext db, SchoolAccess access, CancellationToken stop)
+        Guid classId, bool isExam, AppDbContext db, SchoolAccess access, GradingService grading, CancellationToken stop)
     {
         if (await db.CurrentTermId(stop) is not { } termId)
             return Problems.Conflict(Problems.NoCurrentTerm);
@@ -51,8 +51,13 @@ public static class UploadScoresEndpoints
         var ids = subjects.ConvertAll(subject => subject.Id);
         var tests = await db.Tests.AsNoTracking().Include(test => test.Scores)
             .Where(test => test.ClassId == classId && test.TermId == termId && ids.Contains(test.SubjectId)).ToListAsync(stop);
+        // Only the class teacher comments on a pupil. What is saved already is filled in.
+        var notes = await access.IsClassTeacher(classId)
+            ? await db.TermResults.AsNoTracking().Include(row => row.Behaviour).Where(row => row.TermId == termId
+                && db.PupilsIn(classId, termId).Any(pupil => pupil.Id == row.StudentId)).ToListAsync(stop)
+            : null;
         return TypedResults.File(
-            ScoreWorkbook.ExamTemplate(subjects, pupils, tests), ScoreWorkbook.ContentType, "exam.xlsx");
+            ScoreWorkbook.ExamTemplate(subjects, pupils, tests, await grading.Get(stop), notes), ScoreWorkbook.ContentType, "exam.xlsx");
     }
 
     private static async Task<Results<Ok<ScorePreviewResponse>, ProblemHttpResult>> Preview(
@@ -99,6 +104,8 @@ public static class UploadScoresEndpoints
             NoTerm => Problems.Conflict(Problems.NoCurrentTerm),
             PupilNotInClass => Problems.Conflict("The pupils of this class have changed. Preview the file again."),
             ResultsLocked => Problems.Conflict(ClassResultsService.Locked),
+            // The head changed the split in between.
+            ScoreAboveMaximum => Problems.Conflict("What the exam counts for has changed. Preview the file again."),
         };
 
     private static ProblemHttpResult NotReadable() =>

@@ -72,6 +72,22 @@ Check `status` first. Then read `data`, or show `message`. The HTTP code is stil
 `errors` is only there when fields are wrong. Files (photos and the Excel template) are sent as they are.
 Endpoints return only their data. `Shared/Responses` adds the rest, for Swagger too.
 
+## When somebody forgets their password
+
+The person who resets it gets a temporary password, such as `HopeSchool30122026` (the school and today's date),
+and passes it on. It works for 24 hours. At login the person must choose their own before anything else opens.
+
+- **A parent:** the class teacher, on the pupil's page.
+- **Staff:** the proprietor, on the Staff page.
+- **A proprietor, or somebody who belongs to two schools:** only you, on the server. Be sure who is asking first:
+
+  ```bash
+  dotnet run --project src/SchoolPortal.Api -- reset-password --phone +2348012345678
+  ```
+
+Anybody who knows the school can work out what a temporary password looks like, so reset one only when the
+person asks, and tell them to log in soon. Every reset is on the History page.
+
 ## See the errors
 
 In development, every warning and error goes to `src/SchoolPortal.Api/App_Data/errors.log`, with the time, the
@@ -100,7 +116,7 @@ It can name people, so git ignores it. Who changed scores, results and parent li
 |---|---|
 | `Endpoints.cs` | The list of every endpoint group |
 | `Modules/<module>/<feature>` | One feature: its endpoints, requests and responses in separate files |
-| `Modules/*/Models.cs` | The 27 tables, as C# classes |
+| `Modules/*/Models.cs` | The 29 tables, as C# classes |
 | `Shared/Database/AppDbContext.cs` | The database, and the rule that keeps schools apart |
 | `Shared/Database/Configurations` | Unique rules, text lengths, indexes |
 | `Shared/Security/Policies.cs` | Who may use an endpoint, such as `ClassTeacher` or `ChildParent` |
@@ -114,12 +130,12 @@ It can name people, so git ignores it. Who changed scores, results and parent li
 
 | Person | Can |
 |---|---|
-| Platform owner | Create a school, with the command above |
-| Proprietor | Staff, terms, classes and their teachers, logo and colours. Sees pupils and results, but cannot change them |
-| Head | Terms, subjects, the subjects of each class, classes and their teachers, moving pupils, marking them as left, notices. Comments on, approves and releases results |
+| Platform owner | Create a school and reset a proprietor's password, with the commands above |
+| Proprietor | Staff and their passwords, the report card template, terms, classes and their teachers, logo and colours. Sees pupils and results, but cannot change them |
+| Head | Terms, subjects, the subjects of each class, grades and the test/exam split, classes and their teachers, moving pupils and moving classes up, marking them as left, notices. Comments on, approves and releases results |
 | Office | See all pupils and classes, scan at the gate, send notices |
 | Gate | Scan pupils in and out |
-| Class teacher | Everything for their own class this term: picking and adding pupils, parents, photos, register, scores, results |
+| Class teacher | Everything for their own class this term: picking and adding pupils, parents and their passwords, photos, register, scores, results, comments and behaviour |
 | Subject teacher | Scores for their own subject in that class |
 | Parent | See their own children, answer notices |
 
@@ -158,9 +174,36 @@ Never edit a migration that has already run on a live database. Add a new one.
 
 ## How results are worked out
 
-Tests count for 40 and the exam for 60. All of a child's tests in a subject are added up and scaled
-to 40. A test the child has no score for is left out, and does not count as zero. Grades: A from 70,
-B from 60, C from 50, D from 45, E from 40, and F below. Change them in `GradeScale.cs`.
+Tests count for 40 and the exam for 60, unless the head changes it with `PUT /school/grading`. All of a
+child's tests in a subject are added up and scaled to the test part. A test the child has no score for is left out, and does not count as zero. Grades: A from 70,
+B from 60, C from 50, D from 45, E from 40, and F below. The head can change these too.
+
+- The split cannot change once the current term has exam scores, because they were given out of the old number.
+- Results that are not approved are worked out again at once. Approved ones do not change. Each result keeps the
+  split it was worked out with, so old terms still read correctly.
+
+## Report cards
+
+Each school has one template, an HTML page with blanks such as `{{StudentName}}`. The proprietor downloads our
+sample (`Modules/Results/ReportCards/SampleReportCard.html`), changes it and uploads it. Until then the sample is
+used. `GET /school/report-template` lists every blank. A wrong blank is refused with the reason.
+
+- `GET /students/{id}/results/{termId}/report` fills it in. The app turns the page into a PDF, so the server needs no
+  extra program. Parents get it only after the release. Before that, staff see it marked as a draft.
+- The class teacher's exam Excel file has a last sheet, "Comments and behaviour". One upload saves the exam scores,
+  the comments and the ratings from 1 to 5. The head's comment is typed in the app.
+- The ratings are the same five for every school. They are in `TermBehaviour.Traits`. Changing a name there leaves
+  the old ratings under the old name.
+- Attendance counts confirmed registers between the first and last day of the term.
+- A template cannot run scripts or load anything from outside. The logo is put inside the page. `ReportFiller` adds that rule to
+  every page, and escapes everything that people typed. Keep both when changing it.
+
+## A new school year
+
+Add its first term and make it the current one. The head then opens each class and moves it up: everybody who was
+in it in the last term goes to the next class, except those marked as repeating. The last class is marked as
+finished with school. Pupils who already have a class stay there, so it is safe to run again. `POST
+/students/{id}/return` takes back a pupil who was marked as finished or left by mistake.
 
 ## Before going live
 
@@ -170,7 +213,7 @@ B from 60, C from 50, D from 45, E from 40, and F below. Change them in `GradeSc
   Alerts name the child, and pass through Expo, Google and Apple. Say so to parents. Alerts already
   waiting go out at once when this is turned on. We do not read Expo's delivery receipts yet, so
   "sent" means that Expo took it.
-- **SMS is not built**, so there is no "forgot password". Invite codes are passed on by hand.
+- **SMS and email are not built**, so invite codes and temporary passwords are passed on by hand.
 - **Pupil photos are held by Cloudinary**, an outside company. Say so when asking parents for consent.
 - **More than one server:** rate limits are counted per server, and the data protection keys that
   photo links use must be shared.

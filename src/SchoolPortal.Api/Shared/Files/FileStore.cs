@@ -18,6 +18,8 @@ public interface IFileStore
 
     /// <summary>Null when the file is missing.</summary>
     Task<Stream?> OpenPrivate(string key, CancellationToken stop);
+    /// <summary>Null when the file is missing.</summary>
+    Task<byte[]?> ReadPublic(string key, CancellationToken stop);
     string PublicLink(string key);
     Task Delete(string key, FileAccessLevel access);
 }

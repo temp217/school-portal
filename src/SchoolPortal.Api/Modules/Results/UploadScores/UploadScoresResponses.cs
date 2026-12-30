@@ -4,7 +4,7 @@ public enum SheetProblem { UnknownSubject, NotYourSubject, AlreadySaved, Repeate
 
 public enum RowProblem
 {
-    UnknownName, RepeatedName, MissingScore, NotANumber, BelowZero, AboveMaximum, CommentTooLong
+    UnknownName, RepeatedName, MissingScore, NotANumber, BelowZero, AboveMaximum, CommentTooLong, WrongRating
 }
 
 /// <summary>
@@ -13,7 +13,13 @@ public enum RowProblem
 /// </summary>
 public sealed record ScorePreviewResponse(
     string ConfirmCode, int RowsToSave, int RowsToSkip, IReadOnlyList<SheetPreview> Sheets,
-    IReadOnlyList<MissingPupil> MissingPupils);
+    IReadOnlyList<MissingPupil> MissingPupils, NotesPreview? Notes);
+
+/// <summary>The sheet with comments and behaviour. Only in an exam file, and only the class teacher can save it.</summary>
+public sealed record NotesPreview(SheetProblem? Problem, IReadOnlyList<NotePreview> Rows);
+
+public sealed record NotePreview(
+    int Row, string Name, Guid? StudentId, IReadOnlyList<BehaviourResponse> Ratings, string? Comment, RowProblem? Problem);
 
 /// <summary>A sheet with a problem is skipped, so its rows are not read.</summary>
 public sealed record SheetPreview(
@@ -27,4 +33,4 @@ public sealed record MissingPupil(string SheetName, Guid StudentId, string Stude
 
 public sealed record ScoresSavedResponse(Guid UploadId, int RowsSaved, int RowsSkipped);
 
-public sealed record ExamFileSavedResponse(int RowsSaved, int RowsSkipped);
+public sealed record ExamFileSavedResponse(int RowsSaved, int RowsSkipped, int NotesSaved);

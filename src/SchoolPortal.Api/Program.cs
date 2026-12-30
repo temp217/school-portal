@@ -52,10 +52,13 @@ builder.Services.AddAuthorizationBuilder()
 // Features
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<InviteService>();
+builder.Services.AddScoped<ResetPasswordService>();
 builder.Services.AddFileStorage();
 builder.Services.AddSingleton<PhotoLinks>();
 builder.Services.AddScoped<UploadScoresService>();
 builder.Services.AddScoped<ClassResultsService>();
+builder.Services.AddScoped<GradingService>();
+builder.Services.AddScoped<ReportCardService>();
 builder.Services.AddScoped<AlertWriter>();
 
 // Real alerts go out only when Push:Sender is "Expo". Otherwise development writes them to the log, and
@@ -76,6 +79,8 @@ var app = builder.Build();
 
 if (args is [CreateSchoolCommand.Name, ..])
     return await CreateSchoolCommand.Run(app.Services, app.Configuration, Console.Out);
+if (args is [ResetPasswordCommand.Name, ..])
+    return await ResetPasswordCommand.Run(app.Services, app.Configuration, Console.Out);
 
 // Stop now, not at the first login, if the signing key or the Cloudinary details are missing.
 app.Services.GetRequiredService<JwtSettings>();

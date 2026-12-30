@@ -24,6 +24,8 @@ public static class StudentEndpoints
             .WithSummary("Make a new ID card code. The old card stops working");
         tagged.MapPost("/students/{studentId:guid}/leave", Leave).RequireAuthorization(Policies.Head)
             .WithSummary("Mark that a pupil has left. Nothing is deleted");
+        tagged.MapPost("/students/{studentId:guid}/return", Return).RequireAuthorization(Policies.Head)
+            .WithSummary("Take back a pupil who left or finished, with a new card code. Then put them in a class");
         tagged.MapGet("/my-children", MyChildren).RequireAuthorization(Policies.Parent)
             .WithSummary("The children linked to you in this school");
     }
@@ -132,6 +134,20 @@ public static class StudentEndpoints
         student.Status = StudentStatus.Left;
         student.CardCode = null;
         await db.SaveChangesAsync(stop);
+        return TypedResults.NoContent();
+    }
+
+    private static async Task<Results<NoContent, NotFound>> Return(
+        Guid studentId, AppDbContext db, CancellationToken stop)
+    {
+        if (await db.Students.SingleOrDefaultAsync(row => row.Id == studentId, stop) is not { } student)
+            return TypedResults.NotFound();
+        if (student.Status != StudentStatus.Active)
+        {
+            student.Status = StudentStatus.Active;
+            student.CardCode = NewCardCode();
+            await db.SaveChangesAsync(stop);
+        }
         return TypedResults.NoContent();
     }
 

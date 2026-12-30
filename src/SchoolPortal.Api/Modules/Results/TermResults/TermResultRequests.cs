@@ -13,8 +13,8 @@ public sealed record ExamScoreEntry
 {
     public required Guid StudentId { get; init; }
 
-    /// <summary>Out of 60.</summary>
-    [Range(0, 60)]
+    /// <summary>The school decides the highest score. It is checked when saving.</summary>
+    [Range(0, 100)]
     public required decimal Score { get; init; }
 }
 

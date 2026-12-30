@@ -20,6 +20,8 @@ public static class SessionEndpoints
         auth.MapGet("/me", Me).RequireAuthorization().WithSummary("Who you are, and your schools and roles");
     }
 
+    private const string TemporaryEnded = "This temporary password has ended. Ask the school for a new one.";
+
     private static async Task<Results<Ok<SessionResponse>, ProblemHttpResult>> Login(
         LoginRequest request, AppDbContext db, SessionService sessions, PhoneLimiter limiter,
         SchoolClock clock, CancellationToken stop)
@@ -30,8 +32,10 @@ public static class SessionEndpoints
         var user = await db.Users.SingleOrDefaultAsync(row => row.Phone == request.Phone, stop);
         if (!Passwords.IsCorrect(user, request.Password))
             return Problems.Unauthorized("The phone number or password is wrong.");
+        if (user!.TemporaryPasswordUntil <= clock.Now)
+            return Problems.Unauthorized(TemporaryEnded);
 
-        user!.LastLoginAt = clock.Now;
+        user.LastLoginAt = clock.Now;
         return TypedResults.Ok(await sessions.Start(user.Id, null, stop));
     }
 
@@ -65,7 +69,7 @@ public static class SessionEndpoints
 
     private static async Task<Results<Ok<SessionResponse>, ProblemHttpResult>> ChangePassword(
         ChangePasswordRequest request, AppDbContext db, ICurrentUser currentUser, ICurrentSchool school,
-        SessionService sessions, PhoneLimiter limiter, CancellationToken stop)
+        SessionService sessions, PhoneLimiter limiter, SchoolClock clock, CancellationToken stop)
     {
         var user = await db.Users.SingleOrDefaultAsync(row => row.Id == currentUser.Id, stop);
         if (user is not null && limiter.IsBlocked(user.Phone))
@@ -73,7 +77,14 @@ public static class SessionEndpoints
         if (!Passwords.IsCorrect(user, request.CurrentPassword))
             return Problems.BadRequest("The current password is wrong.");
 
-        user!.PasswordHash = Passwords.Hash(request.NewPassword);
+        if (user!.TemporaryPasswordUntil <= clock.Now)
+            return Problems.Unauthorized(TemporaryEnded);
+        if (request.NewPassword == request.CurrentPassword)
+            return Problems.BadRequest("Choose a password that is different from the current one.");
+
+        user.PasswordHash = Passwords.Hash(request.NewPassword);
+        user.TemporaryPasswordUntil = null;
+        await db.SaveChangesAsync(stop);
         await sessions.EndAll(user.Id, stop);
         return TypedResults.Ok(await sessions.Start(user.Id, school.SchoolId, stop));
     }

@@ -16,6 +16,9 @@ public sealed class FakeFileStore : IFileStore
     public Task<Stream?> OpenPrivate(string key, CancellationToken stop) => Task.FromResult<Stream?>(
         Saved.TryGetValue(key, out var file) && file.Access == FileAccessLevel.Private ? new MemoryStream(file.Bytes) : null);
 
+    public Task<byte[]?> ReadPublic(string key, CancellationToken stop) => Task.FromResult(
+        Saved.TryGetValue(key, out var file) && file.Access == FileAccessLevel.Public ? file.Bytes : null);
+
     public string PublicLink(string key) => $"https://files.test/{key}";
 
     public Task Delete(string key, FileAccessLevel access)

@@ -35,6 +35,15 @@ public sealed class CloudinaryFileStore(Cloudinary cloudinary, IHttpClientFactor
         return new MemoryStream(await response.Content.ReadAsByteArrayAsync(stop));
     }
 
+    public async Task<byte[]?> ReadPublic(string key, CancellationToken stop)
+    {
+        using var response = await http.CreateClient(nameof(CloudinaryFileStore)).GetAsync(PublicLink(key), stop);
+        if (response.StatusCode == HttpStatusCode.NotFound)
+            return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsByteArrayAsync(stop);
+    }
+
     public string PublicLink(string key) =>
         cloudinary.Api.UrlImgUp.Secure().Type(TypeOf(FileAccessLevel.Public)).BuildUrl(key);
 

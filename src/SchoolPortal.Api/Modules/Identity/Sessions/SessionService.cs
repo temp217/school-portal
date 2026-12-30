@@ -72,6 +72,11 @@ public sealed class SessionService(AppDbContext db, JwtSettings jwt, Secrets sec
     private async Task<SessionResponse> Issue(
         Guid userId, Guid? schoolId, Guid sessionId, List<MySchoolResponse> schools, CancellationToken stop)
     {
+        // With no school in the token, a person with a temporary password can reach nothing of any school.
+        var mustChange = await db.Users.AnyAsync(row => row.Id == userId && row.TemporaryPasswordUntil != null, stop);
+        if (mustChange)
+            schoolId = null;
+
         var refreshToken = Secrets.NewRefreshToken();
         db.RefreshTokens.Add(new RefreshToken
         {
@@ -95,6 +100,6 @@ public sealed class SessionService(AppDbContext db, JwtSettings jwt, Secrets sec
             SigningCredentials = new SigningCredentials(
                 new SymmetricSecurityKey(jwt.Key), SecurityAlgorithms.HmacSha256)
         });
-        return new SessionResponse(accessToken, expires, refreshToken, schoolId, schools);
+        return new SessionResponse(accessToken, expires, refreshToken, schoolId, schools, mustChange);
     }
 }

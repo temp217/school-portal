@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report card</title>
+<!--
+  This is your report card. Change any words, colours or sizes you like.
+  The app fills in the blanks between double curly brackets, such as the pupil's name.
+  Move a blank or remove it, but do not change the word inside it.
+  The part between "#Subjects" and "/Subjects" is repeated for each subject. "Behaviour" works the same way.
+-->
+<style>
+  @page { size: A4; margin: 12mm; }
+  body { margin: 0; padding: 0 1px; font: 13px/1.45 Arial, Helvetica, sans-serif; color: #17211d; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  header { text-align: center; padding-bottom: 10px; border-bottom: 4px solid {{MainColour}}; }
+  header img { height: 80px; }
+  h1 { margin: 4px 0 0; font-size: 24px; color: {{MainColour}}; }
+  h2 { margin: 18px 0 6px; font-size: 15px; color: {{MainColour}}; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 8px; border: 1px solid #b9c4bf; text-align: left; }
+  th { background: #eef2f0; }
+  .number { text-align: center; }
+  .facts { margin-top: 12px; }
+  .comment { min-height: 34px; padding: 8px; border: 1px solid #b9c4bf; white-space: pre-line; }
+  .sign { display: flex; justify-content: space-between; margin-top: 46px; }
+  .sign div { width: 40%; padding-top: 4px; border-top: 1px solid #17211d; text-align: center; }
+  tr, .comment { break-inside: avoid; }
+</style>
+</head>
+<body>
+  <header>
+    {{SchoolLogo}}
+    <h1>{{SchoolName}}</h1>
+    <div>{{SchoolAddress}}</div>
+    <strong>Report card: {{Term}} term, {{Session}}</strong>
+  </header>
+
+  <table class="facts">
+    <tr><th>Name</th><td>{{StudentName}}</td><th>Class</th><td>{{Class}}</td></tr>
+    <tr><th>Admission number</th><td>{{AdmissionNo}}</td><th>Average</th><td>{{Average}}</td></tr>
+    <tr><th>Days school was open</th><td>{{DaysOpen}}</td><th>Days present</th><td>{{DaysPresent}} ({{DaysLate}} late, {{DaysAbsent}} absent)</td></tr>
+  </table>
+
+  <h2>Subjects</h2>
+  <table>
+    <tr><th>Subject</th><th class="number">Tests ({{TestPart}})</th><th class="number">Exam ({{ExamPart}})</th><th class="number">Total (100)</th><th class="number">Grade</th></tr>
+    <!--{{#Subjects}}-->
+    <tr><td>{{Subject}}</td><td class="number">{{Tests}}</td><td class="number">{{Exam}}</td><td class="number">{{Total}}</td><td class="number"><strong>{{Grade}}</strong></td></tr>
+    <!--{{/Subjects}}-->
+  </table>
+
+  <h2>Behaviour (5 is the best)</h2>
+  <table>
+    <!--{{#Behaviour}}-->
+    <tr><td>{{Trait}}</td><td class="number" style="width: 25%">{{Rating}}</td></tr>
+    <!--{{/Behaviour}}-->
+  </table>
+
+  <h2>Class teacher's comment</h2>
+  <div class="comment">{{TeacherComment}}</div>
+  <h2>Head's comment</h2>
+  <div class="comment">{{HeadComment}}</div>
+
+  <p><strong>Next term begins:</strong> {{NextTermBegins}}</p>
+  <div class="sign"><div>{{ClassTeacher}}<br>Class teacher</div><div>Head</div></div>
+</body>
+</html>

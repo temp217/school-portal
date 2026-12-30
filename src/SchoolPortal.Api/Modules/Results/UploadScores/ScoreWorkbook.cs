@@ -4,7 +4,8 @@ using ClosedXML.Excel;
 namespace SchoolPortal.Api.Modules.Results;
 
 /// <summary>Reads and writes the Excel file: one sheet per subject, with Name, Score and Comment. For an exam: Name,
-/// the test scores so far to look at, and Exam score.</summary>
+/// the test scores so far to look at, and Exam score. The class teacher's exam file also has a sheet for comments and
+/// behaviour.</summary>
 public static class ScoreWorkbook
 {
     public const string ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -16,6 +17,12 @@ public static class ScoreWorkbook
 
     // Another title for the score, so a file of test scores cannot be saved as the exam by mistake.
     private const string ExamColumn = "Exam score";
+
+    public const string NotesSheet = "Comments and behaviour";
+    private const string CommentColumn = "Class teacher's comment";
+    private const int MaxNote = 1000;
+    private static readonly string[] NoteColumns =
+        ["Name", .. TermBehaviour.Traits.Select(trait => $"{trait} (1 to 5)"), CommentColumn];
 
     /// <summary>Two pupils can share a name. Then the admission number is added to tell them apart.</summary>
     public static Dictionary<Guid, string> NamesFor(IReadOnlyList<Student> pupils)
@@ -49,9 +56,11 @@ public static class ScoreWorkbook
 
     /// <summary>
     /// The test scores are there to look at. Only the last column, Exam score, is read when the file comes back.
+    /// Notes are the results so far, for the class teacher. Null leaves out the sheet for comments.
     /// </summary>
     public static byte[] ExamTemplate(
-        IReadOnlyList<Subject> subjects, IReadOnlyList<Student> pupils, IReadOnlyList<SubjectTest> tests)
+        IReadOnlyList<Subject> subjects, IReadOnlyList<Student> pupils, IReadOnlyList<SubjectTest> tests,
+        GradeScale scale, IReadOnlyList<TermResult>? notes)
     {
         var names = NamesFor(pupils);
         using var workbook = new XLWorkbook();
@@ -61,7 +70,7 @@ public static class ScoreWorkbook
             var mine = tests.Where(test => test.SubjectId == subject.Id).OrderBy(test => test.CreatedAt).ToList();
             string[] titles = mine.Count == 0 ? ["Name", ExamColumn] : ["Name",
                 .. mine.Select(test => $"{test.Title} (out of {test.MaxScore:0.##})"),
-                $"Tests (out of {GradeScale.TestPart:0})", ExamColumn];
+                $"Tests (out of {scale.TestPart})", ExamColumn];
             for (var column = 0; column < titles.Length; column++)
             {
                 sheet.Cell(1, column + 1).SetValue(titles[column]).Style.Font.SetBold().Alignment.SetWrapText();
@@ -81,22 +90,46 @@ public static class ScoreWorkbook
                     }
                 // An empty box, not zero, for a child who has no test score.
                 if (done.Count > 0)
-                    sheet.Cell(row, mine.Count + 2).SetValue(GradeScale.TestTotal(done));
+                    sheet.Cell(row, mine.Count + 2).SetValue(scale.TestTotal(done));
             }
             // Grey says that these are not for typing in.
             if (mine.Count > 0)
                 sheet.Range(1, 2, pupils.Count + 1, mine.Count + 2).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#E7EAE9"));
             sheet.SheetView.Freeze(1, 1);
         }
+        if (notes is not null)
+            AddNotes(workbook.AddWorksheet(NotesSheet), pupils, names, notes);
         using var file = new MemoryStream();
         workbook.SaveAs(file);
         return file.ToArray();
     }
 
+    private static void AddNotes(IXLWorksheet sheet, IReadOnlyList<Student> pupils,
+        Dictionary<Guid, string> names, IReadOnlyList<TermResult> notes)
+    {
+        for (var column = 0; column < NoteColumns.Length; column++)
+        {
+            sheet.Cell(1, column + 1).SetValue(NoteColumns[column]).Style.Font.SetBold().Alignment.SetWrapText();
+            sheet.Column(column + 1).Width = column == 0 ? 35 : column == NoteColumns.Length - 1 ? 70 : 14;
+        }
+        for (var index = 0; index < pupils.Count; index++)
+        {
+            sheet.Cell(index + 2, 1).SetValue(names[pupils[index].Id]);
+            if (notes.FirstOrDefault(row => row.StudentId == pupils[index].Id) is not { } saved)
+                continue;
+            foreach (var entry in saved.Behaviour)
+                if (TermBehaviour.Traits.Index().FirstOrDefault(row => row.Item == entry.Trait) is { Item: not null } trait)
+                    sheet.Cell(index + 2, trait.Index + 2).SetValue(entry.Rating);
+            sheet.Cell(index + 2, NoteColumns.Length).SetValue(saved.TeacherComment ?? "");
+        }
+        sheet.SheetView.Freeze(1, 1);
+    }
+
     /// <summary>Null when the file is not an Excel file we can read, or is too big.</summary>
-    public static List<SheetPreview>? Read(
+    public static WorkbookPreview? Read(
         byte[] file, decimal maxScore, IReadOnlyList<Student> pupils, IReadOnlyList<Subject> allSubjects,
-        IReadOnlySet<Guid> allowedSubjects, IReadOnlySet<Guid> alreadySaved, bool isExam = false)
+        IReadOnlySet<Guid> allowedSubjects, IReadOnlySet<Guid> alreadySaved, bool isExam = false,
+        bool mayNote = false)
     {
         try
         {
@@ -113,7 +146,11 @@ public static class ScoreWorkbook
             var idsByName = NamesFor(pupils).ToDictionary(
                 pair => pair.Value, pair => pair.Key, StringComparer.OrdinalIgnoreCase);
             var seen = new HashSet<Guid>();
-            return [.. workbook.Worksheets.Select(sheet => ReadSheet(sheet))];
+            bool IsNotes(IXLWorksheet sheet) =>
+                isExam && sheet.Name.Trim().Equals(NotesSheet, StringComparison.OrdinalIgnoreCase);
+            return new WorkbookPreview([.. workbook.Worksheets.Where(sheet => !IsNotes(sheet)).Select(ReadSheet)],
+                workbook.Worksheets.FirstOrDefault(IsNotes) is not { } notes ? null
+                : mayNote ? ReadNotes(notes, idsByName) : new NotesPreview(SheetProblem.NotYourSubject, []));
 
             SheetPreview ReadSheet(IXLWorksheet sheet)
             {
@@ -185,8 +222,45 @@ public static class ScoreWorkbook
             ? row with { Problem = RowProblem.RepeatedName } : row)];
     }
 
+    private static NotesPreview ReadNotes(IXLWorksheet sheet, Dictionary<string, Guid> idsByName)
+    {
+        if (!NoteColumns.Index().All(column =>
+            Text(sheet.Cell(1, column.Index + 1)).Equals(column.Item, StringComparison.OrdinalIgnoreCase)))
+            return new NotesPreview(SheetProblem.WrongColumns, []);
+
+        var rows = new List<NotePreview>();
+        for (var number = 2; number <= (sheet.LastRowUsed()?.RowNumber() ?? 1); number++)
+        {
+            var name = string.Join(' ', Text(sheet.Cell(number, 1)).Split(' ', StringSplitOptions.RemoveEmptyEntries));
+            var comment = Text(sheet.Cell(number, NoteColumns.Length));
+            var typed = TermBehaviour.Traits.Index()
+                .Select(row => (Trait: row.Item, Cell: sheet.Cell(number, row.Index + 2)))
+                .Where(row => Text(row.Cell) != "").ToList();
+            // Nothing was written about this pupil, which is not a mistake.
+            if (comment == "" && typed.Count == 0)
+                continue;
+
+            var ratings = typed.Where(row => row.Cell.TryGetValue<decimal>(out var value) && value is 1 or 2 or 3 or 4 or 5)
+                .Select(row => new BehaviourResponse(row.Trait, (int)row.Cell.GetValue<decimal>())).ToList();
+            Guid? studentId = idsByName.TryGetValue(name, out var id) ? id : null;
+            RowProblem? problem =
+                studentId is null ? RowProblem.UnknownName
+                : ratings.Count != typed.Count ? RowProblem.WrongRating
+                : comment.Length > MaxNote ? RowProblem.CommentTooLong
+                : null;
+            rows.Add(new NotePreview(number, name, studentId, ratings, comment == "" ? null : comment, problem));
+        }
+        var repeated = rows.Where(row => row.StudentId is not null).GroupBy(row => row.StudentId)
+            .Where(group => group.Count() > 1).Select(group => group.Key).ToHashSet();
+        return new NotesPreview(null, [.. rows.Select(row => row.StudentId is not null && repeated.Contains(row.StudentId)
+            ? row with { Problem = RowProblem.RepeatedName } : row)]);
+    }
+
     private static string FullName(Student pupil) => string.Join(' ',
         $"{pupil.FirstName} {pupil.LastName}".Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     private static string Text(IXLCell cell) => cell.GetString().Trim();
 }
+
+/// <summary>What is in a file. Notes is null when it has no sheet for comments and behaviour.</summary>
+public sealed record WorkbookPreview(List<SheetPreview> Sheets, NotesPreview? Notes);

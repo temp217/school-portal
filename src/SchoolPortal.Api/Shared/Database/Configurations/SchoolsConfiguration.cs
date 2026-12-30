@@ -13,6 +13,7 @@ public class SchoolConfiguration : IEntityTypeConfiguration<School>
         school.Property(x => x.FileFolder).HasMaxLength(80);
         school.Property(x => x.LogoKey).HasMaxLength(300);
         school.ComplexProperty(x => x.Theme, theme => theme.ToJson());
+        school.ComplexProperty(x => x.Grading, grading => grading.ToJson());
     }
 }
 

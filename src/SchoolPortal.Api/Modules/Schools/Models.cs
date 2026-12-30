@@ -23,6 +23,8 @@ public class School : Entity
 
     /// <summary>Empty means the default colours of the apps.</summary>
     public SchoolTheme? Theme { get; set; }
+    /// <summary>Empty means the usual grades, in GradeScale.Default.</summary>
+    public GradingRules? Grading { get; set; }
     public Guid ProprietorId { get; set; }
     public User Proprietor { get; set; } = null!;
     public SchoolStatus Status { get; set; } = SchoolStatus.Active;
@@ -36,6 +38,20 @@ public class SchoolTheme
     public required string Accent { get; set; }
     public required string Background { get; set; }
     public required string Text { get; set; }
+}
+
+/// <summary>How the school marks. The exam counts for what is left of the 100.</summary>
+public class GradingRules
+{
+    public int TestPart { get; set; }
+    public List<GradingRule> Grades { get; set; } = [];
+}
+
+/// <summary>A grade, and the lowest total that gets it.</summary>
+public class GradingRule
+{
+    public required string Grade { get; set; }
+    public int From { get; set; }
 }
 
 public class Term : SchoolEntity

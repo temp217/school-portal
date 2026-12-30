@@ -75,6 +75,14 @@ dashboard.
   have one sheet for each subject of the class, for tests and for the exam. The exam template also shows the test
   scores so far, only to look at.
 - In a new term the class teacher picks pupils who have no class yet. Only the head moves one from another class.
+- In a new school year the head moves each class up, one class at a time, and marks who repeats.
+- Each school has one set of grades and one test/exam split. Only the head changes them. The usual ones are A to F
+  and 40/60. Approved results never change.
+- Each school has its own report card, an HTML template that only the proprietor uploads. The app fills it in and
+  makes the PDF. The class teacher gives comments and behaviour ratings in the exam Excel file, on the last sheet.
+- A forgotten password is reset by the class teacher (parents) or the proprietor (staff). The temporary password is
+  the school's name and the date, works for 24 hours, and must be changed at login. A proprietor, and anybody in two
+  schools, is reset only by the platform owner's command. Never add a reset that needs only a phone number.
 - `IgnoreQueryFilters` is agreed in two places only: `SessionService.SchoolsOf` and
   `InviteService.Accept`.
 - Every JSON answer is `status`, `message`, `data`, with real HTTP codes. `Shared/Responses` adds this, so

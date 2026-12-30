@@ -51,7 +51,7 @@ public sealed class InviteService(
         // An invite must not be a way to take over a login that already exists.
         if (user.PasswordHash is null)
             user.PasswordHash = Passwords.Hash(request.Password);
-        else if (!Passwords.IsCorrect(user, request.Password))
+        else if (!Passwords.IsCorrect(user, request.Password) || user.TemporaryPasswordUntil <= now)
             return new WrongPassword();
 
         await AddMember(school, user, invite, stop);

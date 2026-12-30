@@ -20,6 +20,7 @@ public static class Endpoints
         app.MapSessions();
         app.MapInvites();
         app.MapStaff();
+        app.MapResetPassword();
 
         // Schools
         app.MapSchool();
@@ -27,6 +28,7 @@ public static class Endpoints
         app.MapTerms();
         app.MapSubjects();
         app.MapClasses();
+        app.MapMoveUp();
 
         // Students
         app.MapStudents();
@@ -41,6 +43,8 @@ public static class Endpoints
         app.MapUploadScores();
         app.MapTests();
         app.MapTermResults();
+        app.MapGrading();
+        app.MapReportCards();
 
         // Notifications
         app.MapNotices();

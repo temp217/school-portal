@@ -56,6 +56,9 @@ public class TermResult : SchoolEntity
     public Guid TermId { get; set; }
     public Term Term { get; set; } = null!;
     public decimal Average { get; set; }
+
+    /// <summary>What the tests counted for when this was worked out, because the school can change it later.</summary>
+    public int TestPart { get; set; } = GradeScale.Default.TestPart;
     public string? TeacherComment { get; set; }
     public string? HeadComment { get; set; }
 
@@ -67,6 +70,7 @@ public class TermResult : SchoolEntity
     /// <summary>Empty means parents cannot see it yet.</summary>
     public DateTimeOffset? ReleasedAt { get; set; }
     public List<ResultLine> Lines { get; } = [];
+    public List<TermBehaviour> Behaviour { get; } = [];
 }
 
 public class ResultLine : SchoolEntity
@@ -76,10 +80,33 @@ public class ResultLine : SchoolEntity
     public Guid SubjectId { get; set; }
     public Subject Subject { get; set; } = null!;
 
-    /// <summary>Usually out of 40.</summary>
+    /// <summary>Out of TermResult.TestPart.</summary>
     public decimal TestTotal { get; set; }
 
-    /// <summary>Usually out of 60. Empty until the teacher enters it, which is not the same as zero.</summary>
+    /// <summary>Out of the rest of the 100. Empty until the teacher enters it, which is not the same as zero.</summary>
     public decimal? ExamScore { get; set; }
     public required string Grade { get; set; }
+}
+
+/// <summary>How a pupil behaved in one term, from 1 to 5. The class teacher fills it in, in the exam Excel file.</summary>
+public class TermBehaviour : SchoolEntity
+{
+    /// <summary>The same for every school for now.</summary>
+    public static readonly IReadOnlyList<string> Traits =
+        ["Punctuality", "Neatness", "Politeness", "Attentiveness", "Working with others"];
+
+    public Guid TermResultId { get; set; }
+    public TermResult TermResult { get; set; } = null!;
+    public required string Trait { get; set; }
+    public int Rating { get; set; }
+}
+
+/// <summary>The school's own report card. A school without a row uses our sample.</summary>
+public class ReportTemplate : SchoolEntity
+{
+    public required string FileName { get; set; }
+
+    /// <summary>With blanks such as {{StudentName}}. ReportFiller checks it before it is saved.</summary>
+    public required string Html { get; set; }
+    public DateTimeOffset UploadedAt { get; set; }
 }

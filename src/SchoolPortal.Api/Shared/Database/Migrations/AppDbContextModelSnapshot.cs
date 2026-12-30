@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230015847_SubjectsPerClass";
+    public override string LastMigrationId => "20261230075555_ReportCards";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -379,6 +379,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(200)
                     .HasColumnType("character varying(200)");
 
+                b.Property<DateTimeOffset?>("TemporaryPasswordUntil")
+                    .HasColumnType("timestamp with time zone");
+
                 b.HasKey("Id");
 
                 b.HasIndex("Phone")
@@ -566,6 +569,39 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("NoticeReplies");
             });
 
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Results.ReportTemplate", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<string>("FileName")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)");
+
+                b.Property<string>("Html")
+                    .IsRequired()
+                    .HasMaxLength(1048576)
+                    .HasColumnType("text");
+
+                b.Property<Guid>("SchoolId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("UploadedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SchoolId")
+                    .IsUnique();
+
+                b.ToTable("ReportTemplates");
+            });
+
         modelBuilder.Entity("SchoolPortal.Api.Modules.Results.ResultLine", b =>
             {
                 b.Property<Guid>("Id")
@@ -709,6 +745,42 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Results.TermBehaviour", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<int>("Rating")
+                    .HasColumnType("integer");
+
+                b.Property<Guid>("SchoolId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("TermResultId")
+                    .HasColumnType("uuid");
+
+                b.Property<string>("Trait")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SchoolId");
+
+                b.HasIndex("TermResultId", "Trait")
+                    .IsUnique();
+
+                b.ToTable("Behaviour", t =>
+                    {
+                        t.HasCheckConstraint("CK_Behaviour_Rating", "\"Rating\" BETWEEN 1 AND 5");
+                    });
+            });
+
         modelBuilder.Entity("SchoolPortal.Api.Modules.Results.TermResult", b =>
             {
                 b.Property<Guid>("Id")
@@ -747,6 +819,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("TermId")
                     .HasColumnType("uuid");
+
+                b.Property<int>("TestPart")
+                    .HasColumnType("integer");
 
                 b.HasKey("Id");
 
@@ -948,6 +1023,25 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Grading", "SchoolPortal.Api.Modules.Schools.School.Grading#GradingRules", b1 =>
+                    {
+                        b1.Property<int>("TestPart");
+
+                        b1.ComplexCollection(typeof(List<Dictionary<string, object>>), "Grades", "SchoolPortal.Api.Modules.Schools.School.Grading#GradingRules.Grades#GradingRule", b2 =>
+                            {
+                                b2.IsRequired();
+
+                                b2.Property<int>("From");
+
+                                b2.Property<string>("Grade")
+                                    .IsRequired();
+                            });
+
+                        b1
+                            .ToJson("Grading")
+                            .HasColumnType("jsonb");
+                    });
 
                 b.ComplexProperty(typeof(Dictionary<string, object>), "Theme", "SchoolPortal.Api.Modules.Schools.School.Theme#SchoolTheme", b1 =>
                     {
@@ -1508,6 +1602,17 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Student");
             });
 
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Results.ReportTemplate", b =>
+            {
+                b.HasOne("SchoolPortal.Api.Modules.Schools.School", "School")
+                    .WithMany()
+                    .HasForeignKey("SchoolId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("School");
+            });
+
         modelBuilder.Entity("SchoolPortal.Api.Modules.Results.ResultLine", b =>
             {
                 b.HasOne("SchoolPortal.Api.Modules.Schools.School", "School")
@@ -1610,6 +1715,25 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Subject");
 
                 b.Navigation("Term");
+            });
+
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Results.TermBehaviour", b =>
+            {
+                b.HasOne("SchoolPortal.Api.Modules.Schools.School", "School")
+                    .WithMany()
+                    .HasForeignKey("SchoolId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("SchoolPortal.Api.Modules.Results.TermResult", "TermResult")
+                    .WithMany("Behaviour")
+                    .HasForeignKey("TermResultId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("School");
+
+                b.Navigation("TermResult");
             });
 
         modelBuilder.Entity("SchoolPortal.Api.Modules.Results.TermResult", b =>
@@ -1918,6 +2042,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("SchoolPortal.Api.Modules.Results.TermResult", b =>
             {
+                b.Navigation("Behaviour");
+
                 b.Navigation("Lines");
             });
 

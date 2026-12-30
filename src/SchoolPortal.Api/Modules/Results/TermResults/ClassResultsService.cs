@@ -1,7 +1,7 @@
 namespace SchoolPortal.Api.Modules.Results;
 
 /// <summary>Works out the results of one class for the current term.</summary>
-public sealed class ClassResultsService(AppDbContext db)
+public sealed class ClassResultsService(AppDbContext db, GradingService grading)
 {
     public const string Locked = "The head has approved these results. The head must reopen them first.";
 
@@ -33,6 +33,7 @@ public sealed class ClassResultsService(AppDbContext db)
     /// </summary>
     public async Task Calculate(Guid classId, Guid termId, List<TermResult> results, CancellationToken stop)
     {
+        var scale = await grading.Get(stop);
         var scores = await db.TestScores.AsNoTracking()
             .Where(row => row.Test.ClassId == classId && row.Test.TermId == termId)
             .Select(row => new { row.StudentId, row.Test.SubjectId, row.Score, row.Test.MaxScore }).ToListAsync(stop);
@@ -55,15 +56,16 @@ public sealed class ClassResultsService(AppDbContext db)
 
         foreach (var result in results)
         {
+            result.TestPart = scale.TestPart;
             foreach (var subjectId in subjects)
             {
                 var line = result.Lines.Find(row => row.SubjectId == subjectId);
                 if (line is null)
                     AddLine(result, line = new ResultLine { SubjectId = subjectId, Grade = "" });
 
-                line.TestTotal = GradeScale.TestTotal(
+                line.TestTotal = scale.TestTotal(
                     [.. bySubject[(result.StudentId, subjectId)].Select(row => (row.Score, row.MaxScore))]);
-                line.Grade = line.ExamScore is { } exam ? GradeScale.For(line.TestTotal + exam) : "";
+                line.Grade = line.ExamScore is { } exam ? scale.For(line.TestTotal + exam) : "";
             }
             var done = result.Lines.Where(line => line.ExamScore is not null).ToList();
             result.Average = done.Count == 0 ? 0 : Math.Round(
@@ -71,17 +73,44 @@ public sealed class ClassResultsService(AppDbContext db)
         }
     }
 
-    /// <summary>Saves exam scores and works out the results again. The caller has checked the subjects.</summary>
+    /// <summary>
+    /// Works out again the results of this term that the head has not approved, class by class. The caller has
+    /// locked every class.
+    /// </summary>
+    public async Task CalculateDrafts(CancellationToken stop)
+    {
+        if (await db.CurrentTermId(stop) is not { } termId)
+            return;
+        var classIds = await db.Enrolments.Where(row => row.TermId == termId
+                && db.TermResults.Any(result => result.TermId == termId && result.StudentId == row.StudentId))
+            .Select(row => row.ClassId).Distinct().ToListAsync(stop);
+        foreach (var classId in classIds)
+        {
+            var results = await LoadAll(classId, termId, stop);
+            if (results.All(row => row.ApprovedAt is null))
+                await Calculate(classId, termId, results, stop);
+        }
+    }
+
+    /// <summary>
+    /// Saves exam scores and works out the results again. The caller has checked the subjects, and that notes come
+    /// from the class teacher.
+    /// </summary>
     public async Task<SetExamScoresOutcome> SetExamScores(
-        Guid classId, Guid termId, IReadOnlyList<ExamScore> scores, Guid userId, CancellationToken stop)
+        Guid classId, Guid termId, IReadOnlyList<ExamScore> scores, Guid userId, CancellationToken stop,
+        IReadOnlyList<PupilNote>? notes = null)
     {
         await using var transaction = await db.Database.BeginTransactionAsync(stop);
         await Lock(classId, stop);
         var results = (await LoadAll(classId, termId, stop)).ToDictionary(row => row.StudentId);
-        if (scores.Any(entry => !results.ContainsKey(entry.StudentId)))
+        notes ??= [];
+        if (scores.Select(entry => entry.StudentId).Concat(notes.Select(note => note.StudentId)).Any(id => !results.ContainsKey(id)))
             return new PupilNotInClass();
         if (results.Values.Any(row => row.ApprovedAt is not null))
             return new ResultsLocked();
+        var highest = (await grading.Get(stop)).ExamPart;
+        if (scores.Any(entry => entry.Score > highest))
+            return new ScoreAboveMaximum(highest);
 
         foreach (var entry in scores)
         {
@@ -95,11 +124,40 @@ public sealed class ClassResultsService(AppDbContext db)
                 $"{(line.ExamScore is { } old ? $"{old:0.##}" : "none")} -> {entry.Score:0.##}");
             line.ExamScore = entry.Score;
         }
+        await SaveNotes(notes, results, userId, stop);
         // Totals and grades must never be older than the scores they come from.
         await Calculate(classId, termId, [.. results.Values], stop);
         await db.SaveChangesAsync(stop);
         await transaction.CommitAsync(stop);
         return new ExamScoresSet();
+    }
+
+    private async Task SaveNotes(
+        IReadOnlyList<PupilNote> notes, Dictionary<Guid, TermResult> results, Guid userId, CancellationToken stop)
+    {
+        var ids = notes.Select(note => results[note.StudentId].Id).ToList();
+        var saved = await db.Behaviour.Where(row => ids.Contains(row.TermResultId))
+            .ToDictionaryAsync(row => (row.TermResultId, row.Trait), stop);
+        foreach (var note in notes)
+        {
+            var result = results[note.StudentId];
+            if (note.Comment is not null && note.Comment != result.TeacherComment)
+            {
+                result.TeacherComment = note.Comment;
+                db.Audit(userId, "TeacherCommentChanged", $"TermResults/{result.Id}");
+            }
+            foreach (var (trait, rating) in note.Ratings)
+            {
+                saved.TryGetValue((result.Id, trait), out var row);
+                if (row?.Rating == rating)
+                    continue;
+                db.Audit(userId, "BehaviourChanged", $"TermResults/{result.Id}",
+                    $"{trait}: {row?.Rating.ToString() ?? "none"} -> {rating}");
+                if (row is null)
+                    db.Behaviour.Add(row = new TermBehaviour { TermResultId = result.Id, Trait = trait });
+                row.Rating = rating;
+            }
+        }
     }
 
     /// <summary>

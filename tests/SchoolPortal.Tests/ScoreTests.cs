@@ -140,9 +140,10 @@ public class ScoreTests(ApiFixture api)
         {
             using var mine = await Book(teacher, school.ClassId, page);
             using var second = await Book(other, school.OtherClassId, page);
-            Assert.Equal(["Maths"], mine.Worksheets.Select(sheet => sheet.Name));
+            string[] notes = page == "exam-template" ? ["Comments and behaviour"] : [];
+            Assert.Equal(["Maths", .. notes], mine.Worksheets.Select(sheet => sheet.Name));
             Assert.Equal("Ada A", mine.Worksheet("Maths").Cell(2, 1).GetString());
-            Assert.Equal(["English", "Maths"], second.Worksheets.Select(sheet => sheet.Name));
+            Assert.Equal(["English", "Maths", .. notes], second.Worksheets.Select(sheet => sheet.Name));
             Assert.All(second.Worksheets, sheet => Assert.Equal("Ada B", sheet.Cell(2, 1).GetString()));
         }
         await teacher.Put($"/classes/{school.ClassId}/results/exam-scores", new
@@ -153,7 +154,7 @@ public class ScoreTests(ApiFixture api)
             .Is(HttpStatusCode.BadRequest, "does not do this subject");
         await head.Put(url, Choose()).Is(HttpStatusCode.OK);
         using var all = await Book(teacher, school.ClassId, "exam-template");
-        Assert.Equal(2, all.Worksheets.Count);
+        Assert.Equal(3, all.Worksheets.Count);
     }
 
     [Fact]

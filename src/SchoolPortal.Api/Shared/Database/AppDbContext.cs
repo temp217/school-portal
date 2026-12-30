@@ -47,6 +47,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentSchool
     public DbSet<TestScore> TestScores => Set<TestScore>();
     public DbSet<TermResult> TermResults => Set<TermResult>();
     public DbSet<ResultLine> ResultLines => Set<ResultLine>();
+    public DbSet<TermBehaviour> Behaviour => Set<TermBehaviour>();
+    public DbSet<ReportTemplate> ReportTemplates => Set<ReportTemplate>();
 
     // Notices and alerts
     public DbSet<Notice> Notices => Set<Notice>();

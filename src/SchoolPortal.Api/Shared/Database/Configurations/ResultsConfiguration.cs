@@ -44,3 +44,22 @@ public class ResultLineConfiguration : IEntityTypeConfiguration<ResultLine>
         line.HasIndex(x => new { x.TermResultId, x.SubjectId }).IsUnique();
     }
 }
+
+public class TermBehaviourConfiguration : IEntityTypeConfiguration<TermBehaviour>
+{
+    public void Configure(EntityTypeBuilder<TermBehaviour> behaviour)
+    {
+        behaviour.Property(x => x.Trait).HasMaxLength(40);
+        behaviour.HasIndex(x => new { x.TermResultId, x.Trait }).IsUnique();
+        behaviour.ToTable("Behaviour", t => t.HasCheckConstraint("CK_Behaviour_Rating", "\"Rating\" BETWEEN 1 AND 5"));
+    }
+}
+
+public class ReportTemplateConfiguration : IEntityTypeConfiguration<ReportTemplate>
+{
+    public void Configure(EntityTypeBuilder<ReportTemplate> template)
+    {
+        template.Property(x => x.Html).HasMaxLength(1024 * 1024).HasColumnType("text");
+        template.HasIndex(x => x.SchoolId).IsUnique();
+    }
+}

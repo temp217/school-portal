@@ -2,9 +2,14 @@ namespace SchoolPortal.Api.Modules.Results;
 
 public enum ResultState { Draft, Approved, Released }
 
+/// <summary>The tests are out of TestPart, and the exam is out of the rest of the 100.</summary>
 public sealed record TermResultResponse(
-    Guid StudentId, string StudentName, string Term, decimal Average, ResultState State,
-    string? TeacherComment, string? HeadComment, IReadOnlyList<ResultLineResponse> Lines);
+    Guid StudentId, string StudentName, string Term, decimal Average, int TestPart, ResultState State,
+    string? TeacherComment, string? HeadComment, IReadOnlyList<ResultLineResponse> Lines, Guid TermId,
+    IReadOnlyList<BehaviourResponse> Behaviour);
+
+/// <summary>Rating is from 1 to 5.</summary>
+public sealed record BehaviourResponse(string Trait, int Rating);
 
 /// <summary>ExamScore and Total are empty until the exam score is entered.</summary>
 public sealed record ResultLineResponse(

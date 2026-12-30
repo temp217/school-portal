@@ -19,6 +19,12 @@ public class User : Entity
 
     /// <summary>Empty until the person accepts the invite and sets a password.</summary>
     public string? PasswordHash { get; set; }
+
+    /// <summary>
+    /// Filled in while the password is one that somebody else gave them. They can do nothing before they change it,
+    /// and it stops working at this time.
+    /// </summary>
+    public DateTimeOffset? TemporaryPasswordUntil { get; set; }
     public string? PhotoKey { get; set; }
     public DateTimeOffset? LastLoginAt { get; set; }
 }
