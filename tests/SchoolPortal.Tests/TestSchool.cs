@@ -40,7 +40,7 @@ public sealed class TestSchool
 
         var school = db.Schools.Add(new School
         {
-            Name = "School", JoinCode = Guid.NewGuid().ToString("N")[..12], Proprietor = owner
+            Name = "School", JoinCode = Guid.NewGuid().ToString("N")[..12].ToUpperInvariant(), Proprietor = owner
         }).Entity;
         var term = db.Terms.Add(new Term
         {

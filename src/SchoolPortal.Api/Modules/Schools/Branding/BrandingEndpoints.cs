@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace SchoolPortal.Api.Modules.Schools;
 
-/// <summary>The logo and colours of a school. GET /school returns them.</summary>
+/// <summary>The logo and colours of a school. GET /school returns them too, after login.</summary>
 public static class BrandingEndpoints
 {
     public static void MapBranding(this IEndpointRouteBuilder app)
@@ -15,6 +15,25 @@ public static class BrandingEndpoints
         school.MapDelete("/logo", RemoveLogo).WithSummary("Remove the logo");
         school.MapPut("/theme", SaveTheme).WithSummary("Set the school's five colours");
         school.MapDelete("/theme", RemoveTheme).WithSummary("Go back to the default colours");
+
+        app.MapGet("/branding/{joinCode}", Find).WithTags("School")
+            .AllowAnonymous().RequireRateLimiting(RateLimits.PerAddress)
+            .WithSummary("The name, logo and colours behind a school code, for the login page");
+    }
+
+    /// <summary>
+    /// Open to anybody, so it returns only what the login page shows. The code opens no school data:
+    /// everything else still takes the school from the login.
+    /// </summary>
+    private static async Task<Results<Ok<BrandingResponse>, ProblemHttpResult>> Find(
+        string joinCode, AppDbContext db, IFileStore files, CancellationToken stop)
+    {
+        var code = joinCode.Trim().ToUpperInvariant();
+        var school = await db.Schools.AsNoTracking()
+            .SingleOrDefaultAsync(row => row.JoinCode == code && row.Status == SchoolStatus.Active, stop);
+        return school is null
+            ? Problems.NotFound("We could not find that school. Check the code and try again.")
+            : TypedResults.Ok(BrandingResponse.From(SchoolResponse.From(school, files)));
     }
 
     private static async Task<Results<Ok<SchoolResponse>, ProblemHttpResult>> SaveLogo(

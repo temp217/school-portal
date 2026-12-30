@@ -76,6 +76,8 @@ Endpoints return only their data. `Shared/Responses` adds the rest, for Swagger 
 
 - The proprietor uses `PUT /school/logo` and `PUT /school/theme`. `GET /school` gives everybody in the
   school `logoUrl` and `theme`, which are empty until set. The apps use the logo as the background too.
+- `GET /branding/{joinCode}` needs no login. It gives the login page the school's name, logo and colours,
+  and nothing private.
 - Each school has one folder in Cloudinary, such as `hope-school-AB12CD`, with the join code at the end
   because two schools can have the same name. It stays the same if the school is renamed.
 - Logos are public. Pupil photos are `authenticated` and open only through our own 10-minute links.
@@ -158,4 +160,6 @@ B from 60, C from 50, D from 45, E from 40, and F below. Change them in `GradeSc
 - **More than one server:** rate limits are counted per server, and the data protection keys that
   photo links use must be shared.
 - **Behind a proxy:** set up forwarded headers, or everybody shares one rate limit.
+- **The web app's address:** browsers may call the API only from addresses in `Cors:Origins`. Development
+  allows `http://localhost:8081`. Set the real one, such as `Cors__Origins__0=https://app.example.com`.
 - Swagger is on in development only.

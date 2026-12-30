@@ -43,7 +43,7 @@ public partial class AccessTests(ApiFixture api)
         var open = AllEndpoints().Where(row => row.Metadata.GetMetadata<IAllowAnonymous>() is not null)
             .Select(row => row.Route.TrimEnd('/')).Order();
 
-        Assert.Equal(["/auth/accept-invite", "/auth/login", "/auth/refresh", "/health",
+        Assert.Equal(["/auth/accept-invite", "/auth/login", "/auth/refresh", "/branding/{joinCode}", "/health",
             "/openapi/{documentName}.json", "/photos/{token}"], open);
         Assert.All(AllEndpoints(), row => Assert.True(row.Metadata.GetMetadata<IAllowAnonymous>() is not null
             || row.Metadata.GetMetadata<IAuthorizeData>() is not null, row.Route));

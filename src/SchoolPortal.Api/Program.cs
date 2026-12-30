@@ -30,6 +30,7 @@ builder.Services.AddScoped<SchoolAccess>();
 builder.Services.AddSingleton<JwtSettings>();
 builder.Services.AddSingleton<Secrets>();
 builder.Services.AddRateLimits(builder.Configuration);
+builder.Services.AddWebOrigins(builder.Configuration);
 builder.Services.AddDataProtection();
 builder.Services.AddAuthentication().AddJwtBearer();
 builder.Services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, jwt =>
@@ -76,6 +77,8 @@ app.Services.GetRequiredService<IFileStore>();
 app.UseErrorHandling();
 if (app.Environment.IsDevelopment())
     app.UseSwaggerPage();
+// Before the login check, because a browser asks for permission without sending the login.
+app.UseCors();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();

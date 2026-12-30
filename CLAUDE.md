@@ -71,6 +71,8 @@ dashboard.
   `InviteService.Accept`.
 - Every JSON answer is `status`, `message`, `data`, with real HTTP codes. `Shared/Responses` adds this, so
   endpoints return only their data.
+- `GET /branding/{joinCode}` is open without a login, so the login page can show the school's name, logo
+  and colours. It is the one place where the school comes from the URL. Never add private data to it.
 - Files go to Cloudinary, in one folder per school. Pupil photos are always `FileAccessLevel.Private`.
 - The logo is also the background image. Only the proprietor changes the logo and the five theme colours.
 - The owner asked for all seven phases in one go (29 December 2026). Later changes follow the way of

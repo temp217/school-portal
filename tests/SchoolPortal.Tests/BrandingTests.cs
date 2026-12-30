@@ -123,6 +123,57 @@ public class BrandingTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Anybody_can_see_the_branding_behind_a_school_code_and_nothing_private()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var owner = api.LoginAs(school.ProprietorId, school.Id);
+        await owner.Put("/school", new { name = "Hope School", address = "12 Secret Road" }).Is(HttpStatusCode.OK);
+        await owner.Put("/school/theme", Colours).Is(HttpStatusCode.OK);
+        var saved = await PutLogo(owner, Png).Read<SchoolResponse>();
+
+        // People type the code in small letters too.
+        var response = await api.CreateClient().GetAsync($"/branding/{saved.JoinCode.ToLowerInvariant()}", Stop);
+
+        Assert.Equal(new BrandingResponse(school.Id, "Hope School", saved.JoinCode, saved.LogoUrl, saved.Theme),
+            await response.Read<BrandingResponse>());
+        Assert.DoesNotContain("Secret Road", await response.Content.ReadAsStringAsync(Stop));
+    }
+
+    [Fact]
+    public async Task An_unknown_or_paused_school_has_no_branding()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var client = api.CreateClient();
+        await using var db = api.OpenDatabase(null);
+        var row = await db.Schools.SingleAsync(item => item.Id == school.Id, Stop);
+        Assert.Equal(HttpStatusCode.OK, await client.Status($"/branding/{row.JoinCode}"));
+
+        row.Status = SchoolStatus.Paused;
+        await db.SaveChangesAsync(Stop);
+
+        await client.GetAsync($"/branding/{row.JoinCode}", Stop).Is(HttpStatusCode.NotFound, "Check the code");
+        await client.GetAsync("/branding/NOSUCH", Stop).Is(HttpStatusCode.NotFound, "Check the code");
+    }
+
+    [Theory]
+    [InlineData("http://localhost:8081", true)]
+    [InlineData("https://somewhere-else.test", false)]
+    public async Task Only_a_listed_web_address_can_call_the_api_from_a_browser(string origin, bool allowed)
+    {
+        // The question a browser asks first, and then an error answer, which the page must be able to read.
+        var ask = new HttpRequestMessage(HttpMethod.Options, "/school/theme");
+        ask.Headers.Add("Access-Control-Request-Method", "PUT");
+        ask.Headers.Add("Access-Control-Request-Headers", "authorization,content-type");
+        foreach (var request in new[] { ask, new HttpRequestMessage(HttpMethod.Get, "/school") })
+        {
+            request.Headers.Add("Origin", origin);
+            var response = await api.CreateClient().SendAsync(request, Stop);
+            Assert.Equal(allowed, response.Headers.TryGetValues("Access-Control-Allow-Origin", out var found)
+                && found.Single() == origin);
+        }
+    }
+
+    [Fact]
     public async Task Pupil_photos_are_private_and_in_the_schools_folder()
     {
         var school = await TestSchool.Create(api, Stop);
