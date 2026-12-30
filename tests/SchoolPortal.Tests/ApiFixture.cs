@@ -38,6 +38,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         const string bearer = "Authentication:Schemes:Bearer";
+        builder.UseSetting("ErrorLog", "Off");
         builder.UseSetting("ConnectionStrings:Database", postgres.GetConnectionString());
         builder.UseSetting("RateLimits:RequestsPerMinutePerAddress", "100000");
         // Tests run the sender themselves, so that they know when it has finished.

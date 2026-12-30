@@ -61,10 +61,8 @@ public sealed class ClassResultsService(AppDbContext db)
                 if (line is null)
                     AddLine(result, line = new ResultLine { SubjectId = subjectId, Grade = "" });
 
-                var tests = bySubject[(result.StudentId, subjectId)].ToList();
-                line.TestTotal = tests.Count == 0 ? 0 : Math.Round(
-                    tests.Sum(row => row.Score) / tests.Sum(row => row.MaxScore) * GradeScale.TestPart,
-                    2, MidpointRounding.AwayFromZero);
+                line.TestTotal = GradeScale.TestTotal(
+                    [.. bySubject[(result.StudentId, subjectId)].Select(row => (row.Score, row.MaxScore))]);
                 line.Grade = line.ExamScore is { } exam ? GradeScale.For(line.TestTotal + exam) : "";
             }
             var done = result.Lines.Where(line => line.ExamScore is not null).ToList();

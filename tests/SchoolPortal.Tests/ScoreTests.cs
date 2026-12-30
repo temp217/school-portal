@@ -203,6 +203,48 @@ public class ScoreTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task The_exam_template_shows_the_test_scores_so_far()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        await AddPupils(school, "Bola");
+        var teacher = api.LoginAs(school.TeacherId, school.Id);
+        var bola = (await teacher.Get<List<StudentResponse>>($"/classes/{school.ClassId}/students")).Single(row => row.FirstName == "Bola").Id;
+        Task Test(HttpClient client, Guid classId, Guid subjectId, string title, int maxScore, params (Guid Pupil, decimal Score)[] scores) =>
+            client.Post($"/classes/{classId}/tests", new
+            {
+                subjectId, title, maxScore, scores = scores.Select(row => new { studentId = row.Pupil, score = row.Score })
+            }).Is(HttpStatusCode.OK);
+        await Test(teacher, school.ClassId, school.MathsId, "First CA", 20, (school.PupilId, 15.5m), (bola, 8));
+        await Test(teacher, school.ClassId, school.MathsId, "Second CA", 10, (school.PupilId, 7));
+        await Test(api.LoginAs(school.OtherTeacherId, school.Id), school.OtherClassId, school.MathsId, "Not ours", 10, (school.OtherClassPupilId, 1));
+
+        async Task<XLWorkbook> Book(Guid person) => new(new MemoryStream(await api.LoginAs(person, school.Id)
+            .GetByteArrayAsync($"/classes/{school.ClassId}/exam-template", Stop)));
+        using var book = await Book(school.TeacherId);
+        string[] Row(string sheet, int row) => [.. book.Worksheet(sheet).Row(row).Cells(1, 5).Select(cell => cell.GetString())];
+        Assert.Equal(["Name", "First CA (out of 20)", "Second CA (out of 10)", "Tests (out of 40)", "Exam score"], Row("Maths", 1));
+        Assert.Equal(["Ada A", "15.5", "7", "30", ""], Row("Maths", 2));
+        // Bola missed the second test, so the total comes from the first one only, as in the results.
+        Assert.Equal(["Bola Eze", "8", "", "16", ""], Row("Maths", 3));
+        Assert.Equal(["Name", "Exam score", "", "", ""], Row("English", 1));
+        using (var only = await Book(school.SubjectTeacherId))
+            Assert.Equal(["Maths"], only.Worksheets.Select(sheet => sheet.Name));
+
+        // Only the exam column is read. A test score that was changed in the file stays as it was.
+        book.Worksheet("Maths").Cell(2, 2).Value = 1;
+        book.Worksheet("Maths").Cell(2, 5).Value = 45;
+        book.Worksheet("Maths").Cell(3, 5).Value = 30;
+        using var file = new MemoryStream();
+        book.SaveAs(file);
+        var url = $"/classes/{school.ClassId}/exam-uploads";
+        var preview = await teacher.Post($"{url}/preview", ExamForm(file.ToArray())).Read<ScorePreviewResponse>();
+        Assert.Equal([45m, 30m], preview.Sheets.Single(sheet => sheet.SheetName == "Maths").Rows.Select(row => row.Score!.Value));
+        await teacher.Post(url, ExamForm(file.ToArray(), preview.ConfirmCode)).Is(HttpStatusCode.OK);
+        var results = await teacher.Get<List<TermResultResponse>>($"/classes/{school.ClassId}/results");
+        Assert.Equal([(30m, 45m), (16m, 30m)], results.Select(row => (row.Lines.Single().TestTotal, row.Lines.Single().ExamScore!.Value)));
+    }
+
+    [Fact]
     public async Task A_pupil_who_changes_class_does_not_block_the_results_of_the_new_class()
     {
         var school = await TestSchool.Create(api, Stop);

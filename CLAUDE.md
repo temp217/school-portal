@@ -72,7 +72,8 @@ dashboard.
   the head. Notices are for the head, the office and class teachers.
 - Teachers are given to a class for one term. A new term copies them from the term before it.
 - The head chooses the subjects of each class. A class with none chosen does every subject. Excel templates
-  have one sheet for each subject of the class, for tests and for the exam.
+  have one sheet for each subject of the class, for tests and for the exam. The exam template also shows the test
+  scores so far, only to look at.
 - In a new term the class teacher picks pupils who have no class yet. Only the head moves one from another class.
 - `IgnoreQueryFilters` is agreed in two places only: `SessionService.SchoolsOf` and
   `InviteService.Accept`.

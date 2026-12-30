@@ -72,6 +72,17 @@ Check `status` first. Then read `data`, or show `message`. The HTTP code is stil
 `errors` is only there when fields are wrong. Files (photos and the Excel template) are sent as they are.
 Endpoints return only their data. `Shared/Responses` adds the rest, for Swagger too.
 
+## See the errors
+
+In development, every warning and error goes to `src/SchoolPortal.Api/App_Data/errors.log`, with the time, the
+address that was called and the reason. The newest is at the bottom. To watch it while you use the app:
+
+```bash
+tail -f src/SchoolPortal.Api/App_Data/errors.log
+```
+
+It can name people, so git ignores it. Who changed scores, results and parent links is on the History page.
+
 ## Logo, colours and files
 
 - The proprietor uses `PUT /school/logo` and `PUT /school/theme`. `GET /school` gives everybody in the

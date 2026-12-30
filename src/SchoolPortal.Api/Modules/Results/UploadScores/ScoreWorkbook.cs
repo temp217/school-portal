@@ -3,7 +3,8 @@ using ClosedXML.Excel;
 
 namespace SchoolPortal.Api.Modules.Results;
 
-/// <summary>Reads and writes the Excel file: one sheet per subject, with Name, Score and Comment. For an exam: Name and Exam score.</summary>
+/// <summary>Reads and writes the Excel file: one sheet per subject, with Name, Score and Comment. For an exam: Name,
+/// the test scores so far to look at, and Exam score.</summary>
 public static class ScoreWorkbook
 {
     public const string ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -14,7 +15,7 @@ public static class ScoreWorkbook
     private static readonly string[] TestColumns = ["Name", "Score", "Comment"];
 
     // Another title for the score, so a file of test scores cannot be saved as the exam by mistake.
-    private static readonly string[] ExamColumns = ["Name", "Exam score"];
+    private const string ExamColumn = "Exam score";
 
     /// <summary>Two pupils can share a name. Then the admission number is added to tell them apart.</summary>
     public static Dictionary<Guid, string> NamesFor(IReadOnlyList<Student> pupils)
@@ -25,23 +26,67 @@ public static class ScoreWorkbook
             ? $"{FullName(pupil)} ({pupil.AdmissionNo})" : FullName(pupil));
     }
 
-    public static byte[] Template(IReadOnlyList<Subject> subjects, IReadOnlyList<Student> pupils, bool isExam = false)
+    public static byte[] Template(IReadOnlyList<Subject> subjects, IReadOnlyList<Student> pupils)
     {
-        var columns = isExam ? ExamColumns : TestColumns;
         var names = NamesFor(pupils);
         using var workbook = new XLWorkbook();
         foreach (var subject in subjects)
         {
             var sheet = workbook.AddWorksheet(subject.Name);
-            for (var column = 0; column < columns.Length; column++)
-                sheet.Cell(1, column + 1).SetValue(columns[column]).Style.Font.SetBold();
+            for (var column = 0; column < TestColumns.Length; column++)
+                sheet.Cell(1, column + 1).SetValue(TestColumns[column]).Style.Font.SetBold();
             for (var index = 0; index < pupils.Count; index++)
                 sheet.Cell(index + 2, 1).SetValue(names[pupils[index].Id]);
             sheet.Column(1).Width = 35;
             sheet.Column(2).Width = 12;
-            if (!isExam)
-                sheet.Column(3).Width = 40;
+            sheet.Column(3).Width = 40;
             sheet.SheetView.FreezeRows(1);
+        }
+        using var file = new MemoryStream();
+        workbook.SaveAs(file);
+        return file.ToArray();
+    }
+
+    /// <summary>
+    /// The test scores are there to look at. Only the last column, Exam score, is read when the file comes back.
+    /// </summary>
+    public static byte[] ExamTemplate(
+        IReadOnlyList<Subject> subjects, IReadOnlyList<Student> pupils, IReadOnlyList<SubjectTest> tests)
+    {
+        var names = NamesFor(pupils);
+        using var workbook = new XLWorkbook();
+        foreach (var subject in subjects)
+        {
+            var sheet = workbook.AddWorksheet(subject.Name);
+            var mine = tests.Where(test => test.SubjectId == subject.Id).OrderBy(test => test.CreatedAt).ToList();
+            string[] titles = mine.Count == 0 ? ["Name", ExamColumn] : ["Name",
+                .. mine.Select(test => $"{test.Title} (out of {test.MaxScore:0.##})"),
+                $"Tests (out of {GradeScale.TestPart:0})", ExamColumn];
+            for (var column = 0; column < titles.Length; column++)
+            {
+                sheet.Cell(1, column + 1).SetValue(titles[column]).Style.Font.SetBold().Alignment.SetWrapText();
+                sheet.Column(column + 1).Width = column == 0 ? 35 : 14;
+            }
+
+            for (var index = 0; index < pupils.Count; index++)
+            {
+                var row = index + 2;
+                sheet.Cell(row, 1).SetValue(names[pupils[index].Id]);
+                var done = new List<(decimal, decimal)>();
+                for (var column = 0; column < mine.Count; column++)
+                    if (mine[column].Scores.Find(entry => entry.StudentId == pupils[index].Id) is { } score)
+                    {
+                        sheet.Cell(row, column + 2).SetValue(score.Score);
+                        done.Add((score.Score, mine[column].MaxScore));
+                    }
+                // An empty box, not zero, for a child who has no test score.
+                if (done.Count > 0)
+                    sheet.Cell(row, mine.Count + 2).SetValue(GradeScale.TestTotal(done));
+            }
+            // Grey says that these are not for typing in.
+            if (mine.Count > 0)
+                sheet.Range(1, 2, pupils.Count + 1, mine.Count + 2).Style.Fill.SetBackgroundColor(XLColor.FromHtml("#E7EAE9"));
+            sheet.SheetView.Freeze(1, 1);
         }
         using var file = new MemoryStream();
         workbook.SaveAs(file);
@@ -79,10 +124,10 @@ public static class ScoreWorkbook
                     : !allowedSubjects.Contains(subject.Id) ? SheetProblem.NotYourSubject
                     : alreadySaved.Contains(subject.Id) ? SheetProblem.AlreadySaved
                     : !seen.Add(subject.Id) ? SheetProblem.RepeatedSubject
-                    : !HasColumns(sheet, isExam) ? SheetProblem.WrongColumns
+                    : ScoreColumn(sheet, isExam) is null ? SheetProblem.WrongColumns
                     : null;
                 return problem is null
-                    ? new SheetPreview(sheet.Name, subject!.Id, null, ReadRows(sheet, maxScore, idsByName, isExam))
+                    ? new SheetPreview(sheet.Name, subject!.Id, null, ReadRows(sheet, maxScore, idsByName, ScoreColumn(sheet, isExam)!.Value, isExam))
                     : new SheetPreview(sheet.Name, subject?.Id, problem, []);
             }
         }
@@ -93,23 +138,34 @@ public static class ScoreWorkbook
         }
     }
 
-    private static bool HasColumns(IXLWorksheet sheet, bool isExam) => (isExam ? ExamColumns : TestColumns).Index().All(column =>
-        Text(sheet.Cell(1, column.Index + 1)).Equals(column.Item, StringComparison.OrdinalIgnoreCase));
+    /// <summary>Which column has the scores, or null when this is not the right template.</summary>
+    private static int? ScoreColumn(IXLWorksheet sheet, bool isExam)
+    {
+        bool Has(int column, string title) =>
+            Text(sheet.Cell(1, column)).Equals(title, StringComparison.OrdinalIgnoreCase);
+        if (!isExam)
+            return TestColumns.Index().All(column => Has(column.Index + 1, column.Item)) ? 2 : null;
+
+        // The tests come first, and each class has its own number of them.
+        var found = Enumerable.Range(2, Math.Clamp(sheet.LastColumnUsed()?.ColumnNumber() ?? 1, 1, 200))
+            .Where(column => Has(column, ExamColumn)).ToList();
+        return Has(1, TestColumns[0]) && found.Count == 1 ? found[0] : null;
+    }
 
     private static List<RowPreview> ReadRows(
-        IXLWorksheet sheet, decimal maxScore, Dictionary<string, Guid> idsByName, bool isExam)
+        IXLWorksheet sheet, decimal maxScore, Dictionary<string, Guid> idsByName, int scoreColumn, bool isExam)
     {
         var rows = new List<RowPreview>();
         for (var number = 2; number <= (sheet.LastRowUsed()?.RowNumber() ?? 1); number++)
         {
             var name = string.Join(' ', Text(sheet.Cell(number, 1)).Split(' ', StringSplitOptions.RemoveEmptyEntries));
-            var scoreText = Text(sheet.Cell(number, 2));
+            var scoreText = Text(sheet.Cell(number, scoreColumn));
             var comment = isExam ? "" : Text(sheet.Cell(number, 3));
             if (name == "" && scoreText == "" && comment == "")
                 continue;
 
             Guid? studentId = idsByName.TryGetValue(name, out var id) ? id : null;
-            decimal? score = sheet.Cell(number, 2).TryGetValue<decimal>(out var value) && scoreText != ""
+            decimal? score = sheet.Cell(number, scoreColumn).TryGetValue<decimal>(out var value) && scoreText != ""
                 ? Math.Round(value, 2, MidpointRounding.AwayFromZero) : null;
             RowProblem? problem =
                 studentId is null ? RowProblem.UnknownName

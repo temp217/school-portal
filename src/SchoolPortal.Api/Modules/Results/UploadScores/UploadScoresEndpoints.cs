@@ -11,7 +11,7 @@ public static class UploadScoresEndpoints
         uploads.MapGet("/score-template", Template)
             .WithSummary("Download the Excel file with your subjects and the pupil names filled in");
         uploads.MapGet("/exam-template", ExamTemplate)
-            .WithSummary("Download the Excel file for exam scores, out of 60");
+            .WithSummary("Download the Excel file for exam scores, out of 60, with the test scores so far filled in");
         uploads.MapPost("/exam-uploads/preview", PreviewExam).DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(ScoreWorkbook.MaxFileBytes + 100_000))
             .WithSummary("Check an Excel file of exam scores. Nothing is saved");
@@ -45,8 +45,14 @@ public static class UploadScoresEndpoints
         var pupils = await db.PupilsIn(classId, termId).AsNoTracking().ToListAsync(stop);
         if (pupils.Count == 0)
             return Problems.Conflict("This class has no pupils this term yet.");
-        return TypedResults.File(ScoreWorkbook.Template(subjects, pupils, isExam), ScoreWorkbook.ContentType,
-            isExam ? "exam.xlsx" : "scores.xlsx");
+        if (!isExam)
+            return TypedResults.File(ScoreWorkbook.Template(subjects, pupils), ScoreWorkbook.ContentType, "scores.xlsx");
+
+        var ids = subjects.ConvertAll(subject => subject.Id);
+        var tests = await db.Tests.AsNoTracking().Include(test => test.Scores)
+            .Where(test => test.ClassId == classId && test.TermId == termId && ids.Contains(test.SubjectId)).ToListAsync(stop);
+        return TypedResults.File(
+            ScoreWorkbook.ExamTemplate(subjects, pupils, tests), ScoreWorkbook.ContentType, "exam.xlsx");
     }
 
     private static async Task<Results<Ok<ScorePreviewResponse>, ProblemHttpResult>> Preview(

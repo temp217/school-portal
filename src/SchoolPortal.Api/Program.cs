@@ -5,6 +5,9 @@ using SchoolPortal.Api;
 using SchoolPortal.Api.Shared.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
+// The tests turn it off, or their errors would hide the real ones.
+if (builder.Environment.IsDevelopment() && builder.Configuration["ErrorLog"] != "Off")
+    ErrorLog.AddTo(builder);
 
 var connection = builder.Configuration.GetConnectionString("Database")
     ?? throw new InvalidOperationException("Set ConnectionStrings:Database before starting the API.");
