@@ -67,6 +67,13 @@ dashboard.
 - A teacher works in one school only. The same name in two schools means two different people.
 - A parent is linked to the child only after accepting the invite, which can be edited one time.
 - SMS is not used yet. Invite codes are shown once to the person who invites, who passes them on.
+- The proprietor adds staff, terms and classes, and sets the logo and colours. They may look at pupils,
+  registers, scores and results, but not change them. Subjects, moving pupils and marking them as left are for
+  the head. Notices are for the head, the office and class teachers.
+- Teachers are given to a class for one term. A new term copies them from the term before it.
+- The head chooses the subjects of each class. A class with none chosen does every subject. Excel templates
+  have one sheet for each subject of the class, for tests and for the exam.
+- In a new term the class teacher picks pupils who have no class yet. Only the head moves one from another class.
 - `IgnoreQueryFilters` is agreed in two places only: `SessionService.SchoolsOf` and
   `InviteService.Accept`.
 - Every JSON answer is `status`, `message`, `data`, with real HTTP codes. `Shared/Responses` adds this, so

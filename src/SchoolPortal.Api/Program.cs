@@ -55,11 +55,15 @@ builder.Services.AddScoped<UploadScoresService>();
 builder.Services.AddScoped<ClassResultsService>();
 builder.Services.AddScoped<AlertWriter>();
 
-// There is no real push sender yet. Outside development, alerts wait in the database instead of
-// being marked as sent when they were not. Parents can still read them in the app.
-if (builder.Environment.IsDevelopment())
-{
+// Real alerts go out only when Push:Sender is "Expo". Otherwise development writes them to the log, and
+// elsewhere they wait in the database instead of being marked as sent when they were not.
+var sendsReal = builder.Configuration["Push:Sender"] == "Expo";
+if (sendsReal)
+    builder.Services.AddHttpClient<IPushSender, ExpoPushSender>(http => http.Timeout = TimeSpan.FromSeconds(20));
+else if (builder.Environment.IsDevelopment())
     builder.Services.AddSingleton<IPushSender, FakePushSender>();
+if (sendsReal || builder.Environment.IsDevelopment())
+{
     builder.Services.AddScoped<AlertDispatcher>();
     if (builder.Configuration.GetValue("Alerts:RunJob", true))
         builder.Services.AddHostedService<AlertJob>();

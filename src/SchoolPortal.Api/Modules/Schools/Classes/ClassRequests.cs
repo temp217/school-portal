@@ -21,6 +21,13 @@ public sealed record AssignTeacherRequest
     public Guid? SubjectId { get; init; }
 }
 
+public sealed record ChooseSubjectsRequest
+{
+    /// <summary>All the subjects of the class. An empty list means every subject of the school.</summary>
+    [Required, MaxLength(40)]
+    public required IReadOnlyList<Guid> SubjectIds { get; init; }
+}
+
 public sealed record EnrolRequest
 {
     [Required, MinLength(1), MaxLength(200)]

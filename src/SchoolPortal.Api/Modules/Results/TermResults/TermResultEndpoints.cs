@@ -39,31 +39,13 @@ public static class TermResultEndpoints
         if (await db.CurrentTermId(stop) is not { } termId)
             return Problems.Conflict(Problems.NoCurrentTerm);
 
-        await using var transaction = await db.Database.BeginTransactionAsync(stop);
-        await service.Lock(classId, stop);
-        var results = (await service.LoadAll(classId, termId, stop)).ToDictionary(row => row.StudentId);
-        if (request.Scores.Any(entry => !results.ContainsKey(entry.StudentId)))
-            return Problems.BadRequest("One or more of these pupils is not in this class.");
-        if (results.Values.Any(row => row.ApprovedAt is not null))
-            return Problems.Conflict(ClassResultsService.Locked);
-
-        foreach (var entry in request.Scores)
+        var scores = request.Scores.Select(entry => new ExamScore(request.SubjectId, entry.StudentId, entry.Score));
+        return await service.SetExamScores(classId, termId, [.. scores], currentUser.Id, stop) switch
         {
-            var result = results[entry.StudentId];
-            var line = result.Lines.Find(row => row.SubjectId == request.SubjectId);
-            if (line is null)
-                service.AddLine(result, line = new ResultLine { SubjectId = request.SubjectId, Grade = "" });
-            if (line.ExamScore == entry.Score)
-                continue;
-            db.Audit(currentUser.Id, "ExamScoreChanged", $"ResultLines/{line.Id}",
-                $"{(line.ExamScore is { } old ? $"{old:0.##}" : "none")} -> {entry.Score:0.##}");
-            line.ExamScore = entry.Score;
-        }
-        // Totals and grades must never be older than the scores they come from.
-        await service.Calculate(classId, termId, [.. results.Values], stop);
-        await db.SaveChangesAsync(stop);
-        await transaction.CommitAsync(stop);
-        return TypedResults.NoContent();
+            ExamScoresSet => TypedResults.NoContent(),
+            PupilNotInClass => Problems.BadRequest("One or more of these pupils is not in this class."),
+            ResultsLocked => Problems.Conflict(ClassResultsService.Locked),
+        };
     }
 
     private static async Task<Results<Ok<CalculatedResponse>, ProblemHttpResult>> Calculate(

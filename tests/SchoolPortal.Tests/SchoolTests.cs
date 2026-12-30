@@ -47,6 +47,71 @@ public class SchoolTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_new_term_copies_the_teachers_and_the_class_teacher_picks_the_pupils()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var owner = api.LoginAs(school.ProprietorId, school.Id);
+        var teacher = api.LoginAs(school.TeacherId, school.Id);
+        var other = api.LoginAs(school.OtherTeacherId, school.Id);
+        var first = (await owner.Get<List<TermResponse>>("/terms")).Single();
+        var second = await owner.Post("/terms", new
+        {
+            session = "2026/2027", name = "Second", startsOn = "2027-01-11", endsOn = "2027-04-09"
+        }).Read<TermResponse>();
+        await owner.Post($"/terms/{second.Id}/make-current").Is(HttpStatusCode.OK);
+
+        // Everybody still teaches the same, and the classes are empty.
+        var room = (await owner.Get<List<ClassResponse>>("/classes")).Single(row => row.Id == school.ClassId);
+        Assert.Equal(new[] { school.TeacherId, school.SubjectTeacherId }.Order(), room.Teachers.Select(row => row.TeacherId).Order());
+        Assert.Empty(await teacher.Get<List<StudentResponse>>($"/classes/{school.ClassId}/students"));
+        var free = await teacher.Get<List<UnplacedStudentResponse>>($"/classes/{school.ClassId}/unplaced-students");
+        Assert.Equal([(school.PupilId, true, "Primary 5 A"), (school.OtherClassPupilId, false, "Primary 5 B")],
+            free.Select(row => (row.Id, row.WasInThisClass, row.LastClassName!)));
+
+        var pick = new { studentIds = new[] { school.PupilId } };
+        await teacher.Post($"/classes/{school.ClassId}/enrolments", pick).Is(HttpStatusCode.OK);
+        await other.Post($"/classes/{school.OtherClassId}/enrolments", pick).Is(HttpStatusCode.Conflict, "Ask the head");
+        Assert.Equal(school.OtherClassPupilId, Assert.Single(await other.Get<List<UnplacedStudentResponse>>(
+            $"/classes/{school.OtherClassId}/unplaced-students")).Id);
+        await api.LoginAs(school.SubjectTeacherId, school.Id).Post($"/classes/{school.ClassId}/enrolments", pick)
+            .Is(HttpStatusCode.Forbidden);
+        await api.LoginAs(school.HeadId, school.Id).Post($"/classes/{school.OtherClassId}/enrolments", pick)
+            .Is(HttpStatusCode.OK);
+
+        // A change in this term leaves the last one alone, and going back does not copy again.
+        var assignment = room.Teachers.Single(row => row.TeacherId == school.TeacherId);
+        await owner.Delete($"/classes/{school.ClassId}/teachers/{assignment.Id}").Is(HttpStatusCode.OK);
+        await teacher.Post($"/classes/{school.ClassId}/students",
+            new { admissionNo = "9", firstName = "A", lastName = "B" }).Is(HttpStatusCode.Forbidden);
+        await owner.Post($"/terms/{first.Id}/make-current").Is(HttpStatusCode.OK);
+        Assert.Single(await teacher.Get<List<ClassResponse>>("/classes"));
+        await owner.Post($"/terms/{second.Id}/make-current").Is(HttpStatusCode.OK);
+        Assert.Empty(await teacher.Get<List<ClassResponse>>("/classes"));
+    }
+
+    [Fact]
+    public async Task The_proprietor_looks_at_pupils_but_does_not_change_them()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var owner = api.LoginAs(school.ProprietorId, school.Id);
+        foreach (var page in new[] { "/students", $"/students/{school.PupilId}", $"/classes/{school.ClassId}/students",
+            $"/classes/{school.ClassId}/tests", $"/classes/{school.ClassId}/results" })
+            Assert.Equal(HttpStatusCode.OK, await owner.Status(page));
+
+        await owner.Post("/subjects", new { name = "Science" }).Is(HttpStatusCode.Forbidden);
+        await owner.Put($"/subjects/{school.MathsId}", new { name = "Math" }).Is(HttpStatusCode.Forbidden);
+        await owner.Post("/notices", new { title = "A", body = "x" }).Is(HttpStatusCode.Forbidden);
+        await owner.Post($"/students/{school.PupilId}/leave").Is(HttpStatusCode.Forbidden);
+        await owner.Post($"/students/{school.PupilId}/card-code").Is(HttpStatusCode.Forbidden);
+        await owner.Post($"/classes/{school.ClassId}/students", new { admissionNo = "9", firstName = "A", lastName = "B" })
+            .Is(HttpStatusCode.Forbidden);
+        await owner.Post($"/classes/{school.OtherClassId}/enrolments", new { studentIds = new[] { school.PupilId } })
+            .Is(HttpStatusCode.Forbidden);
+        var room = await owner.Post("/classes", new { name = "Primary 1" }).Read<ClassResponse>();
+        await owner.Post($"/classes/{room.Id}/teachers", new { teacherId = school.TeacherId }).Is(HttpStatusCode.OK);
+    }
+
+    [Fact]
     public async Task A_term_id_from_another_school_does_not_switch_off_the_current_term()
     {
         var mine = await TestSchool.Create(api, Stop);

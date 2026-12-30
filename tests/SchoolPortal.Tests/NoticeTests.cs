@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using SchoolPortal.Api.Shared;
 using SchoolPortal.Api.Shared.Database;
@@ -75,6 +76,52 @@ public class NoticeTests(ApiFixture api)
         await api.LoginAs(second.ParentId, second.Id).Delete($"/devices/{device.Id}").Is(HttpStatusCode.OK);
     }
 
+    [Fact]
+    public async Task A_phone_without_the_app_is_forgotten()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var token = Guid.NewGuid().ToString();
+        await api.LoginAs(school.ParentId, school.Id).Post("/devices", new { pushToken = token, platform = "Android" }).Is(HttpStatusCode.OK);
+        await api.LoginAs(school.OfficeId, school.Id).Post("/notices", new { title = "Hello", body = "x" }).Is(HttpStatusCode.OK);
+
+        await Send(school, new BrokenPush(token) { IsGone = true });
+
+        await using var db = api.OpenDatabase(school.Id);
+        Assert.False(await db.Devices.AnyAsync(row => row.PushToken == token, Stop));
+        Assert.Equal(AlertStatus.Failed, (await Send(school, new BrokenPush(token))).Status);
+    }
+
+    [Theory]
+    [InlineData(200, """{"data":[{"status":"ok","id":"1"}]}""", null)]
+    [InlineData(200, """{"data":[{"status":"error","message":"x","details":{"error":"DeviceNotRegistered"}}]}""", typeof(PhoneGoneException))]
+    [InlineData(200, """{"data":[{"status":"error","message":"Too big"}]}""", typeof(HttpRequestException))]
+    [InlineData(429, "{}", typeof(HttpRequestException))]
+    public async Task Expo_answers_are_understood(int code, string answer, Type? error)
+    {
+        var expo = new FakeExpo((HttpStatusCode)code, answer);
+        var settings = new ConfigurationBuilder().AddInMemoryCollection([new("Push:ExpoAccessToken", "secret")]).Build();
+        var problem = await Record.ExceptionAsync(() =>
+            new ExpoPushSender(new HttpClient(expo), settings).Send("ExponentPushToken[a]", "Arrived", "Ada arrived", Stop));
+
+        Assert.Equal(error, problem?.GetType());
+        Assert.Equal("Bearer secret", expo.Login);
+        Assert.Contains("\"to\":\"ExponentPushToken[a]\"", expo.Body);
+        Assert.Contains("\"title\":\"Arrived\",\"body\":\"Ada arrived\"", expo.Body);
+    }
+
+    private sealed class FakeExpo(HttpStatusCode code, string answer) : HttpMessageHandler
+    {
+        public string? Body { get; private set; }
+        public string? Login { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken stop)
+        {
+            Login = request.Headers.Authorization?.ToString();
+            Body = await request.Content!.ReadAsStringAsync(stop);
+            return new HttpResponseMessage(code) { Content = new StringContent(answer) };
+        }
+    }
+
     /// <summary>Makes this school's waiting alerts due now, runs the sender, and returns the newest alert.</summary>
     private async Task<Alert> Send(TestSchool school, IPushSender push)
     {
@@ -91,12 +138,15 @@ public class NoticeTests(ApiFixture api)
     private sealed class BrokenPush(string token) : IPushSender
     {
         public bool IsBroken { get; set; }
+        public bool IsGone { get; init; }
         public int Sent { get; private set; }
 
         public Task Send(string pushToken, string title, string body, CancellationToken stop)
         {
             if (pushToken != token)
                 return Task.CompletedTask;
+            if (IsGone)
+                throw new PhoneGoneException();
             if (IsBroken)
                 throw new HttpRequestException("No signal");
             Sent++;

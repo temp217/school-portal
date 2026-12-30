@@ -12,15 +12,17 @@ public static class StudentEndpoints
             .WithSummary("Add a pupil to your own class");
         tagged.MapGet("/classes/{classId:guid}/students", InClass).RequireAuthorization(Policies.ClassViewer)
             .WithSummary("The pupils in a class this term");
+        tagged.MapGet("/classes/{classId:guid}/unplaced-students", Unplaced).RequireAuthorization(Policies.ClassPlacer)
+            .WithSummary("Pupils with no class this term, those who were in this class before first. Up to 200");
         tagged.MapGet("/students", Search).RequireAuthorization(Policies.Office)
             .WithSummary("Find pupils by name or admission number. Up to 50");
         tagged.MapGet("/students/{studentId:guid}", Get).RequireAuthorization(Policies.ChildViewer)
             .WithSummary("One pupil");
         tagged.MapPut("/students/{studentId:guid}", Update).RequireAuthorization(Policies.ChildClassTeacher)
             .WithSummary("Correct a pupil's details");
-        tagged.MapPost("/students/{studentId:guid}/card-code", NewCard).RequireAuthorization(Policies.ChildStaff)
+        tagged.MapPost("/students/{studentId:guid}/card-code", NewCard).RequireAuthorization(Policies.ChildCard)
             .WithSummary("Make a new ID card code. The old card stops working");
-        tagged.MapPost("/students/{studentId:guid}/leave", Leave).RequireAuthorization(Policies.Manager)
+        tagged.MapPost("/students/{studentId:guid}/leave", Leave).RequireAuthorization(Policies.Head)
             .WithSummary("Mark that a pupil has left. Nothing is deleted");
         tagged.MapGet("/my-children", MyChildren).RequireAuthorization(Policies.Parent)
             .WithSummary("The children linked to you in this school");
@@ -51,6 +53,29 @@ public static class StudentEndpoints
         Guid classId, AppDbContext db, CancellationToken stop) =>
         TypedResults.Ok(await db.PupilsIn(classId, await db.CurrentTermId(stop) ?? Guid.Empty)
             .Select(ToResponse(true)).ToListAsync(stop));
+
+    private static async Task<Results<Ok<List<UnplacedStudentResponse>>, NotFound>> Unplaced(
+        Guid classId, AppDbContext db, CancellationToken stop, [StringLength(100)] string? search = null)
+    {
+        if (!await db.Classes.AnyAsync(row => row.Id == classId, stop))
+            return TypedResults.NotFound();
+        var words = search?.Trim().ToLower() ?? "";
+        return TypedResults.Ok(await db.Students
+            .Where(row => row.Status == StudentStatus.Active && !row.Enrolments.Any(place => place.Term.IsCurrent)
+                && (row.FirstName + " " + row.LastName + " " + row.AdmissionNo).ToLower().Contains(words))
+            .Select(row => new
+            {
+                Pupil = row,
+                Last = row.Enrolments.OrderByDescending(place => place.Term.StartsOn)
+                    .Select(place => new { place.ClassId, Name = place.Class.Name + (place.Class.Arm == "" ? "" : " " + place.Class.Arm) })
+                    .FirstOrDefault()
+            })
+            .OrderByDescending(row => row.Last != null && row.Last.ClassId == classId)
+            .ThenBy(row => row.Pupil.LastName).ThenBy(row => row.Pupil.FirstName).ThenBy(row => row.Pupil.Id).Take(200)
+            .Select(row => new UnplacedStudentResponse(row.Pupil.Id, row.Pupil.AdmissionNo, row.Pupil.FirstName,
+                row.Pupil.LastName, row.Last == null ? null : row.Last.Name, row.Last != null && row.Last.ClassId == classId))
+            .ToListAsync(stop));
+    }
 
     private static async Task<Ok<List<StudentResponse>>> Search(
         AppDbContext db, CancellationToken stop, [StringLength(100)] string? search = null)

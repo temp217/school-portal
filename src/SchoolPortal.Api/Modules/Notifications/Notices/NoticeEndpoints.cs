@@ -8,7 +8,7 @@ public static class NoticeEndpoints
     {
         var notices = app.MapGroup("/notices").WithTags("Notices");
         notices.MapPost("/", Send).RequireAuthorization(Policies.Staff)
-            .WithSummary("Send a notice. A class teacher can send to their own class only");
+            .WithSummary("Send a notice. For the head and office. A class teacher can send to their own class only");
         notices.MapGet("/", List).RequireAuthorization(Policies.Member)
             .WithSummary("The notices for you, newest first. 50 per page");
         notices.MapPut("/{noticeId:guid}/reply", Reply).RequireAuthorization(Policies.Parent)
@@ -21,7 +21,7 @@ public static class NoticeEndpoints
         SendNoticeRequest request, AppDbContext db, AlertWriter alerts, SchoolAccess access,
         ICurrentUser currentUser, CancellationToken stop)
     {
-        if (!await access.HasRole(SchoolAccess.Office)
+        if (!await access.HasRole(SchoolAccess.Desk)
             && !(request.ClassId is { } classId && await access.IsClassTeacher(classId)))
             return TypedResults.Forbid();
 
@@ -51,7 +51,7 @@ public static class NoticeEndpoints
         var seesAll = await access.HasRole(SchoolAccess.Office);
         return TypedResults.Ok(await db.Notices
             .Where(row => seesAll || row.ClassId == null || row.SentById == me
-                || row.Class!.Teachers.Any(teacher => teacher.TeacherId == me)
+                || row.Class!.Teachers.Any(teacher => teacher.Term.IsCurrent && teacher.TeacherId == me)
                 || row.Class!.Enrolments.Any(place => place.Term.IsCurrent
                     && place.Student.Parents.Any(link => link.ParentId == me)))
             .OrderByDescending(row => row.CreatedAt).ThenByDescending(row => row.Id)

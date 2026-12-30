@@ -49,11 +49,17 @@ public class SubjectConfiguration : IEntityTypeConfiguration<Subject>
     }
 }
 
+public class ClassSubjectConfiguration : IEntityTypeConfiguration<ClassSubject>
+{
+    public void Configure(EntityTypeBuilder<ClassSubject> subject) =>
+        subject.HasIndex(x => new { x.ClassId, x.SubjectId }).IsUnique();
+}
+
 public class ClassTeacherConfiguration : IEntityTypeConfiguration<ClassTeacher>
 {
     public void Configure(EntityTypeBuilder<ClassTeacher> teacher) =>
-        // An empty subject counts as a value here, so a class teacher cannot be added twice.
-        teacher.HasIndex(x => new { x.ClassId, x.TeacherId, x.SubjectId })
+        // An empty subject counts as a value here, so a class teacher cannot be added twice in a term.
+        teacher.HasIndex(x => new { x.ClassId, x.TermId, x.TeacherId, x.SubjectId })
             .IsUnique().AreNullsDistinct(false);
 }
 

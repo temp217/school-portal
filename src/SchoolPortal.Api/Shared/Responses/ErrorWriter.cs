@@ -30,6 +30,7 @@ public sealed class ErrorWriter : IProblemDetailsWriter
         BadHttpRequestException { InnerException: JsonException json } =>
             $"The request body has a missing or wrong value at {json.Path ?? "$"}.",
         BadHttpRequestException => "The request has a missing or wrong value.",
+        Files.FileNotSavedException => Files.FileNotSavedException.ForPeople,
         { } when ErrorHandling.IsDuplicate(error) => "This already exists.",
         _ => null
     };

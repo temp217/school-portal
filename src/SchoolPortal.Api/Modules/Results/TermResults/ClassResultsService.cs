@@ -36,9 +36,21 @@ public sealed class ClassResultsService(AppDbContext db)
         var scores = await db.TestScores.AsNoTracking()
             .Where(row => row.Test.ClassId == classId && row.Test.TermId == termId)
             .Select(row => new { row.StudentId, row.Test.SubjectId, row.Score, row.Test.MaxScore }).ToListAsync(stop);
+        // A pupil who changed class can bring lines of subjects that this class does not do. One without an
+        // exam score is only a test total that was worked out, and nobody here could finish it.
+        var classSubjects = await db.SubjectsIn(classId).Select(subject => subject.Id).ToListAsync(stop);
+        foreach (var result in results)
+            foreach (var line in result.Lines.Where(line => line.ExamScore is null
+                && !classSubjects.Contains(line.SubjectId)).ToList())
+            {
+                result.Lines.Remove(line);
+                db.ResultLines.Remove(line);
+            }
+
         // A subject counts for the class as soon as one pupil has a test or an exam score in it.
         var subjects = scores.Select(row => row.SubjectId)
-            .Concat(results.SelectMany(row => row.Lines).Select(line => line.SubjectId)).Distinct().ToList();
+            .Concat(results.SelectMany(row => row.Lines).Select(line => line.SubjectId))
+            .Distinct().Where(classSubjects.Contains).ToList();
         var bySubject = scores.ToLookup(row => (row.StudentId, row.SubjectId));
 
         foreach (var result in results)
@@ -59,6 +71,37 @@ public sealed class ClassResultsService(AppDbContext db)
             result.Average = done.Count == 0 ? 0 : Math.Round(
                 done.Average(line => line.TestTotal + line.ExamScore!.Value), 2, MidpointRounding.AwayFromZero);
         }
+    }
+
+    /// <summary>Saves exam scores and works out the results again. The caller has checked the subjects.</summary>
+    public async Task<SetExamScoresOutcome> SetExamScores(
+        Guid classId, Guid termId, IReadOnlyList<ExamScore> scores, Guid userId, CancellationToken stop)
+    {
+        await using var transaction = await db.Database.BeginTransactionAsync(stop);
+        await Lock(classId, stop);
+        var results = (await LoadAll(classId, termId, stop)).ToDictionary(row => row.StudentId);
+        if (scores.Any(entry => !results.ContainsKey(entry.StudentId)))
+            return new PupilNotInClass();
+        if (results.Values.Any(row => row.ApprovedAt is not null))
+            return new ResultsLocked();
+
+        foreach (var entry in scores)
+        {
+            var result = results[entry.StudentId];
+            var line = result.Lines.Find(row => row.SubjectId == entry.SubjectId);
+            if (line is null)
+                AddLine(result, line = new ResultLine { SubjectId = entry.SubjectId, Grade = "" });
+            if (line.ExamScore == entry.Score)
+                continue;
+            db.Audit(userId, "ExamScoreChanged", $"ResultLines/{line.Id}",
+                $"{(line.ExamScore is { } old ? $"{old:0.##}" : "none")} -> {entry.Score:0.##}");
+            line.ExamScore = entry.Score;
+        }
+        // Totals and grades must never be older than the scores they come from.
+        await Calculate(classId, termId, [.. results.Values], stop);
+        await db.SaveChangesAsync(stop);
+        await transaction.CommitAsync(stop);
+        return new ExamScoresSet();
     }
 
     /// <summary>

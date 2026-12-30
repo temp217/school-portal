@@ -35,7 +35,7 @@ public static class StaffEndpoints
         // Otherwise a teacher who comes back would silently get their old classes again.
         if (member.Role == SchoolRole.Teacher)
             db.ClassTeachers.RemoveRange(await db.ClassTeachers
-                .Where(row => row.TeacherId == member.UserId).ToListAsync(stop));
+                .Where(row => row.TeacherId == member.UserId && row.Term.IsCurrent).ToListAsync(stop));
         await db.SaveChangesAsync(stop);
         return TypedResults.NoContent();
     }

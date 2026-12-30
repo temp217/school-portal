@@ -45,3 +45,10 @@ public sealed class SchoolFolders(AppDbContext db, ICurrentSchool current)
         return start.Length == 0 ? $"school-{joinCode}" : $"{start}-{joinCode}";
     }
 }
+
+/// <summary>The file storage refused a file. The reason is for our log, and people get a plain message.</summary>
+public sealed class FileNotSavedException(string reason) : Exception(reason)
+{
+    public const string ForPeople =
+        "The photo storage refused this picture. Nothing is wrong with the picture. Tell the people who run School Portal.";
+}

@@ -58,6 +58,7 @@ public class SchoolClass : SchoolEntity
     public string Arm { get; set; } = "";
     public List<ClassTeacher> Teachers { get; } = [];
     public List<Enrolment> Enrolments { get; } = [];
+    public List<ClassSubject> Subjects { get; } = [];
 }
 
 public class Subject : SchoolEntity
@@ -66,8 +67,20 @@ public class Subject : SchoolEntity
     public required string Name { get; set; }
 }
 
+/// <summary>A subject that a class does. A class with none chosen does every subject of the school.</summary>
+public class ClassSubject : SchoolEntity
+{
+    public Guid ClassId { get; set; }
+    public SchoolClass Class { get; set; } = null!;
+    public Guid SubjectId { get; set; }
+    public Subject Subject { get; set; } = null!;
+}
+
+/// <summary>Who teaches a class in one term. A new term starts with a copy of the term before it.</summary>
 public class ClassTeacher : SchoolEntity
 {
+    public Guid TermId { get; set; }
+    public Term Term { get; set; } = null!;
     public Guid ClassId { get; set; }
     public SchoolClass Class { get; set; } = null!;
     public Guid TeacherId { get; set; }

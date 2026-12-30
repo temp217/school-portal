@@ -15,4 +15,7 @@ public sealed record NoTerm;
 
 public union SaveScoresOutcome(ScoresSaved, FileNotReadable, NotThePreviewedFile, NothingToSave, NoTerm);
 
+public union SaveExamFileOutcome(
+    ExamFileSavedResponse, FileNotReadable, NotThePreviewedFile, NothingToSave, NoTerm, PupilNotInClass, ResultsLocked);
+
 public union PreviewScoresOutcome(ScorePreviewResponse, FileNotReadable, NoTerm);

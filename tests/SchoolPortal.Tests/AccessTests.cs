@@ -109,12 +109,15 @@ public partial class AccessTests(ApiFixture api)
             Assert.Empty(await client.Get<List<PhotoResponse>>($"/students/{theirs.PupilId}/photos"));
             Assert.Empty(await client.Get<List<ParentResponse>>($"/students/{theirs.PupilId}/parents"));
             Assert.Equal(HttpStatusCode.NotFound, await client.Status($"/students/{theirs.PupilId}"));
-            await client.Post($"/students/{theirs.PupilId}/leave").Is(HttpStatusCode.NotFound);
+            // The proprietor may not change pupils at all, so they are stopped before anything is looked up.
+            var isHead = person == mine.HeadId;
+            await client.Post($"/students/{theirs.PupilId}/leave")
+                .Is(isHead ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden);
             await client.Put($"/classes/{theirs.ClassId}", new { name = "Taken" }).Is(HttpStatusCode.NotFound);
             await client.Post($"/classes/{theirs.ClassId}/enrolments", new { studentIds = new[] { mine.PupilId } })
-                .Is(HttpStatusCode.NotFound);
+                .Is(isHead ? HttpStatusCode.NotFound : HttpStatusCode.Forbidden);
             await client.Post($"/classes/{mine.ClassId}/enrolments", new { studentIds = new[] { theirs.PupilId } })
-                .Is(HttpStatusCode.BadRequest);
+                .Is(isHead ? HttpStatusCode.BadRequest : HttpStatusCode.Forbidden);
             await client.Post($"/classes/{mine.ClassId}/teachers", new { teacherId = theirs.TeacherId })
                 .Is(HttpStatusCode.BadRequest);
         }

@@ -22,7 +22,7 @@ public sealed class CloudinaryFileStore(Cloudinary cloudinary, IHttpClientFactor
             AssetFolder = Path.GetDirectoryName(key)
         }, stop);
         if (result.Error is { } error)
-            throw new InvalidOperationException($"Cloudinary did not save the file: {error.Message}");
+            throw new FileNotSavedException($"Cloudinary did not save the file: {error.Message}");
     }
 
     public async Task<Stream?> OpenPrivate(string key, CancellationToken stop)

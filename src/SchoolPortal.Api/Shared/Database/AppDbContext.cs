@@ -26,6 +26,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options, ICurrentSchool
     public DbSet<Term> Terms => Set<Term>();
     public DbSet<SchoolClass> Classes => Set<SchoolClass>();
     public DbSet<Subject> Subjects => Set<Subject>();
+    public DbSet<ClassSubject> ClassSubjects => Set<ClassSubject>();
     public DbSet<ClassTeacher> ClassTeachers => Set<ClassTeacher>();
     public DbSet<Enrolment> Enrolments => Set<Enrolment>();
 

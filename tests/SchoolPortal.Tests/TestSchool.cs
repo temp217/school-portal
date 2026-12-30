@@ -68,7 +68,7 @@ public sealed class TestSchool
         {
             var schoolClass = new SchoolClass { School = school, Name = "Primary 5", Arm = arm };
             var pupil = new Student { School = school, AdmissionNo = arm, FirstName = "Ada", LastName = arm, CardCode = Guid.NewGuid().ToString("N") };
-            db.ClassTeachers.Add(new ClassTeacher { School = school, Class = schoolClass, Teacher = classTeacher });
+            db.ClassTeachers.Add(new ClassTeacher { School = school, Class = schoolClass, Term = term, Teacher = classTeacher });
             db.Enrolments.Add(new Enrolment { School = school, Class = schoolClass, Student = pupil, Term = term });
             return pupil;
         }
@@ -76,7 +76,7 @@ public sealed class TestSchool
         var secondPupil = AddClass("B", otherTeacher);
         db.ClassTeachers.Add(new ClassTeacher
         {
-            School = school, Class = db.Classes.Local.Single(row => row.Arm == "A"),
+            School = school, Term = term, Class = db.Classes.Local.Single(row => row.Arm == "A"),
             Teacher = subjectTeacher, Subject = maths
         });
 

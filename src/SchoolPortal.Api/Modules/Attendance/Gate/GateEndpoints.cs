@@ -62,7 +62,7 @@ public static class GateEndpoints
         var (from, until) = SchoolClock.DayInUtc(date ?? clock.Today);
         return TypedResults.Ok(await db.GateScans
             .Where(row => row.ScannedAt >= from && row.ScannedAt < until && (seesAll || row.Student.Enrolments.Any(
-                place => place.Term.IsCurrent && place.Class.Teachers.Any(t => t.TeacherId == currentUser.Id))))
+                place => place.Term.IsCurrent && place.Class.Teachers.Any(t => t.Term.IsCurrent && t.TeacherId == currentUser.Id))))
             .OrderByDescending(row => row.ScannedAt)
             .Select(row => new ScanResponse(row.Id, row.StudentId, row.Student.FirstName + " " + row.Student.LastName,
                 row.Student.Enrolments.Where(place => place.Term.IsCurrent).Select(place => place.Class.Name

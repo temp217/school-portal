@@ -4,7 +4,7 @@ using System.Text;
 namespace SchoolPortal.Api.Modules.Results;
 
 public sealed class UploadScoresService(
-    AppDbContext db, SchoolAccess access, AlertWriter alerts, ICurrentUser currentUser)
+    AppDbContext db, SchoolAccess access, AlertWriter alerts, ClassResultsService results, ICurrentUser currentUser)
 {
     public async Task<PreviewScoresOutcome> Preview(
         Guid classId, byte[] file, string title, decimal maxScore, CancellationToken stop)
@@ -14,12 +14,16 @@ public sealed class UploadScoresService(
         var pupils = await db.PupilsIn(classId, termId).AsNoTracking().ToListAsync(stop);
         if (await Read(classId, termId, file, title, maxScore, pupils, stop) is not { } sheets)
             return new FileNotReadable();
+        return PreviewOf(sheets, pupils, CodeFor(file, title, maxScore));
+    }
 
+    private static ScorePreviewResponse PreviewOf(List<SheetPreview> sheets, List<Student> pupils, string code)
+    {
         var names = ScoreWorkbook.NamesFor(pupils);
         var missing = sheets.Where(sheet => sheet.Problem is null).SelectMany(sheet => pupils
             .Where(pupil => sheet.Rows.All(row => row.StudentId != pupil.Id))
             .Select(pupil => new MissingPupil(sheet.SheetName, pupil.Id, names[pupil.Id])));
-        return new ScorePreviewResponse(CodeFor(file, title, maxScore), Good(sheets).Count(),
+        return new ScorePreviewResponse(code, Good(sheets).Count(),
             Skipped(sheets), sheets, [.. missing]);
     }
 
@@ -74,6 +78,50 @@ public sealed class UploadScoresService(
             $"{title}, {upload.RowsSent} saved, {upload.RowsSkipped} skipped");
         await db.SaveChangesAsync(stop);
         return new ScoresSaved(new ScoresSavedResponse(upload.Id, upload.RowsSent, upload.RowsSkipped));
+    }
+
+    public async Task<PreviewScoresOutcome> PreviewExam(Guid classId, byte[] file, CancellationToken stop)
+    {
+        if (await db.CurrentTermId(stop) is not { } termId)
+            return new NoTerm();
+        var pupils = await db.PupilsIn(classId, termId).AsNoTracking().ToListAsync(stop);
+        if (await ReadExam(classId, file, pupils, stop) is not { } sheets)
+            return new FileNotReadable();
+        return PreviewOf(sheets, pupils, CodeFor(file, ExamTitle, GradeScale.ExamPart));
+    }
+
+    /// <summary>Parents get no alert, because they see exam scores only when the head releases the results.</summary>
+    public async Task<SaveExamFileOutcome> SaveExam(
+        Guid classId, byte[] file, string confirmCode, CancellationToken stop)
+    {
+        if (confirmCode != CodeFor(file, ExamTitle, GradeScale.ExamPart))
+            return new NotThePreviewedFile();
+        if (await db.CurrentTermId(stop) is not { } termId)
+            return new NoTerm();
+        var pupils = await db.PupilsIn(classId, termId).AsNoTracking().ToListAsync(stop);
+        if (await ReadExam(classId, file, pupils, stop) is not { } sheets)
+            return new FileNotReadable();
+        var scores = Good(sheets).Select(item =>
+            new ExamScore(item.Sheet.SubjectId!.Value, item.Row.StudentId!.Value, item.Row.Score!.Value)).ToList();
+        if (scores.Count == 0)
+            return new NothingToSave();
+
+        return await results.SetExamScores(classId, termId, scores, currentUser.Id, stop) switch
+        {
+            ExamScoresSet => new ExamFileSavedResponse(scores.Count, Skipped(sheets)),
+            PupilNotInClass problem => problem,
+            ResultsLocked problem => problem,
+        };
+    }
+
+    private const string ExamTitle = "Exam";
+
+    private async Task<List<SheetPreview>?> ReadExam(
+        Guid classId, byte[] file, List<Student> pupils, CancellationToken stop)
+    {
+        var all = await db.Subjects.AsNoTracking().ToListAsync(stop);
+        var allowed = (await access.SubjectsToMark(classId, stop)).Select(subject => subject.Id).ToHashSet();
+        return ScoreWorkbook.Read(file, GradeScale.ExamPart, pupils, all, allowed, new HashSet<Guid>(), isExam: true);
     }
 
     private async Task<List<SheetPreview>?> Read(

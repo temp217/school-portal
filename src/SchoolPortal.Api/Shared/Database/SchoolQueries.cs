@@ -6,6 +6,11 @@ public static class SchoolQueries
     public static Task<Guid?> CurrentTermId(this AppDbContext db, CancellationToken stop) =>
         db.Terms.Where(term => term.IsCurrent).Select(term => (Guid?)term.Id).SingleOrDefaultAsync(stop);
 
+    /// <summary>The subjects a class does: the chosen ones, or every subject when none are chosen.</summary>
+    public static IQueryable<Subject> SubjectsIn(this AppDbContext db, Guid classId) =>
+        db.Subjects.Where(subject => !db.ClassSubjects.Any(row => row.ClassId == classId)
+            || db.ClassSubjects.Any(row => row.ClassId == classId && row.SubjectId == subject.Id));
+
     /// <summary>The active pupils in a class for one term, in name order.</summary>
     public static IQueryable<Student> PupilsIn(this AppDbContext db, Guid classId, Guid termId) =>
         db.Enrolments

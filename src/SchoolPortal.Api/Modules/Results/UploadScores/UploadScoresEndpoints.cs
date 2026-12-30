@@ -10,6 +10,14 @@ public static class UploadScoresEndpoints
             .RequireAuthorization(Policies.ClassMarker);
         uploads.MapGet("/score-template", Template)
             .WithSummary("Download the Excel file with your subjects and the pupil names filled in");
+        uploads.MapGet("/exam-template", ExamTemplate)
+            .WithSummary("Download the Excel file for exam scores, out of 60");
+        uploads.MapPost("/exam-uploads/preview", PreviewExam).DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(ScoreWorkbook.MaxFileBytes + 100_000))
+            .WithSummary("Check an Excel file of exam scores. Nothing is saved");
+        uploads.MapPost("/exam-uploads", SaveExam).DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(ScoreWorkbook.MaxFileBytes + 100_000))
+            .WithSummary("Save the exam file you previewed. A score that is there already is changed");
         uploads.MapPost("/score-uploads/preview", Preview).DisableAntiforgery()
             .WithMetadata(new RequestSizeLimitAttribute(ScoreWorkbook.MaxFileBytes + 100_000))
             .WithSummary("Check an Excel file. Nothing is saved");
@@ -18,8 +26,16 @@ public static class UploadScoresEndpoints
             .WithSummary("Save the file you previewed, and alert the parents");
     }
 
-    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> Template(
-        Guid classId, AppDbContext db, SchoolAccess access, CancellationToken stop)
+    private static Task<Results<FileContentHttpResult, ProblemHttpResult>> Template(
+        Guid classId, AppDbContext db, SchoolAccess access, CancellationToken stop) =>
+        MakeTemplate(classId, false, db, access, stop);
+
+    private static Task<Results<FileContentHttpResult, ProblemHttpResult>> ExamTemplate(
+        Guid classId, AppDbContext db, SchoolAccess access, CancellationToken stop) =>
+        MakeTemplate(classId, true, db, access, stop);
+
+    private static async Task<Results<FileContentHttpResult, ProblemHttpResult>> MakeTemplate(
+        Guid classId, bool isExam, AppDbContext db, SchoolAccess access, CancellationToken stop)
     {
         if (await db.CurrentTermId(stop) is not { } termId)
             return Problems.Conflict(Problems.NoCurrentTerm);
@@ -27,7 +43,10 @@ public static class UploadScoresEndpoints
         if (subjects.Count == 0)
             return Problems.Conflict("The school has no subjects yet.");
         var pupils = await db.PupilsIn(classId, termId).AsNoTracking().ToListAsync(stop);
-        return TypedResults.File(ScoreWorkbook.Template(subjects, pupils), ScoreWorkbook.ContentType, "scores.xlsx");
+        if (pupils.Count == 0)
+            return Problems.Conflict("This class has no pupils this term yet.");
+        return TypedResults.File(ScoreWorkbook.Template(subjects, pupils, isExam), ScoreWorkbook.ContentType,
+            isExam ? "exam.xlsx" : "scores.xlsx");
     }
 
     private static async Task<Results<Ok<ScorePreviewResponse>, ProblemHttpResult>> Preview(
@@ -51,6 +70,29 @@ public static class UploadScoresEndpoints
             NotThePreviewedFile => Problems.Conflict("This is not the file you previewed. Preview it again."),
             NothingToSave => Problems.Conflict("There is nothing to save in this file."),
             NoTerm => Problems.Conflict(Problems.NoCurrentTerm),
+        };
+
+    private static async Task<Results<Ok<ScorePreviewResponse>, ProblemHttpResult>> PreviewExam(
+        Guid classId, IFormFile file, UploadScoresService service, CancellationToken stop) =>
+        await service.PreviewExam(classId, await Bytes(file, stop), stop) switch
+        {
+            ScorePreviewResponse preview => TypedResults.Ok(preview),
+            FileNotReadable => NotReadable(),
+            NoTerm => Problems.Conflict(Problems.NoCurrentTerm),
+        };
+
+    private static async Task<Results<Ok<ExamFileSavedResponse>, ProblemHttpResult>> SaveExam(
+        Guid classId, IFormFile file, [FromForm, Required, StringLength(100)] string confirmCode,
+        UploadScoresService service, CancellationToken stop) =>
+        await service.SaveExam(classId, await Bytes(file, stop), confirmCode, stop) switch
+        {
+            ExamFileSavedResponse saved => TypedResults.Ok(saved),
+            FileNotReadable => NotReadable(),
+            NotThePreviewedFile => Problems.Conflict("This is not the file you previewed. Preview it again."),
+            NothingToSave => Problems.Conflict("There is nothing to save in this file."),
+            NoTerm => Problems.Conflict(Problems.NoCurrentTerm),
+            PupilNotInClass => Problems.Conflict("The pupils of this class have changed. Preview the file again."),
+            ResultsLocked => Problems.Conflict(ClassResultsService.Locked),
         };
 
     private static ProblemHttpResult NotReadable() =>

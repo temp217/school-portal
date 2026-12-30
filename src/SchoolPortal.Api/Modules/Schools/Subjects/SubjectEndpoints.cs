@@ -6,8 +6,8 @@ public static class SubjectEndpoints
     {
         var subjects = app.MapGroup("/subjects").WithTags("Subjects");
         subjects.MapGet("/", List).RequireAuthorization(Policies.Staff).WithSummary("All subjects");
-        subjects.MapPost("/", Create).RequireAuthorization(Policies.Manager).WithSummary("Add a subject");
-        subjects.MapPut("/{subjectId:guid}", Rename).RequireAuthorization(Policies.Manager)
+        subjects.MapPost("/", Create).RequireAuthorization(Policies.Head).WithSummary("Add a subject");
+        subjects.MapPut("/{subjectId:guid}", Rename).RequireAuthorization(Policies.Head)
             .WithSummary("Rename a subject");
     }
 

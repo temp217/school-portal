@@ -108,6 +108,126 @@ public class ScoreTests(ApiFixture api)
         Assert.Equal((3, 0), (preview.RowsToSave, preview.RowsToSkip));
     }
 
+    private static MultipartFormDataContent ExamForm(byte[] file, string? confirmCode = null)
+    {
+        var form = new MultipartFormDataContent { { new ByteArrayContent(file), "file", "exam.xlsx" } };
+        if (confirmCode is not null)
+            form.Add(new StringContent(confirmCode), "confirmCode");
+        return form;
+    }
+
+    [Fact]
+    public async Task The_head_chooses_the_subjects_of_each_class_and_the_templates_follow()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var head = api.LoginAs(school.HeadId, school.Id);
+        var teacher = api.LoginAs(school.TeacherId, school.Id);
+        var other = api.LoginAs(school.OtherTeacherId, school.Id);
+        var theirs = await TestSchool.Create(api, Stop);
+        object Choose(params Guid[] subjectIds) => new { subjectIds };
+        var url = $"/classes/{school.ClassId}/subjects";
+        foreach (var person in new[] { school.ProprietorId, school.TeacherId, school.OfficeId })
+            await api.LoginAs(person, school.Id).Put(url, Choose(school.MathsId)).Is(HttpStatusCode.Forbidden);
+        await head.Put(url, Choose(theirs.MathsId)).Is(HttpStatusCode.BadRequest);
+        await head.Put($"/classes/{theirs.ClassId}/subjects", Choose(school.MathsId)).Is(HttpStatusCode.NotFound);
+
+        await head.Put(url, Choose(school.EnglishId)).Is(HttpStatusCode.Conflict, "Maths has a teacher");
+        await head.Put(url, Choose(school.MathsId)).Is(HttpStatusCode.OK);
+
+        async Task<XLWorkbook> Book(HttpClient client, Guid classId, string page) =>
+            new(new MemoryStream(await client.GetByteArrayAsync($"/classes/{classId}/{page}", Stop)));
+        foreach (var page in new[] { "score-template", "exam-template" })
+        {
+            using var mine = await Book(teacher, school.ClassId, page);
+            using var second = await Book(other, school.OtherClassId, page);
+            Assert.Equal(["Maths"], mine.Worksheets.Select(sheet => sheet.Name));
+            Assert.Equal("Ada A", mine.Worksheet("Maths").Cell(2, 1).GetString());
+            Assert.Equal(["English", "Maths"], second.Worksheets.Select(sheet => sheet.Name));
+            Assert.All(second.Worksheets, sheet => Assert.Equal("Ada B", sheet.Cell(2, 1).GetString()));
+        }
+        await teacher.Put($"/classes/{school.ClassId}/results/exam-scores", new
+        {
+            subjectId = school.EnglishId, scores = new[] { new { studentId = school.PupilId, score = 5 } }
+        }).Is(HttpStatusCode.Forbidden);
+        await head.Post($"/classes/{school.ClassId}/teachers", new { teacherId = school.OtherTeacherId, subjectId = school.EnglishId })
+            .Is(HttpStatusCode.BadRequest, "does not do this subject");
+        await head.Put(url, Choose()).Is(HttpStatusCode.OK);
+        using var all = await Book(teacher, school.ClassId, "exam-template");
+        Assert.Equal(2, all.Worksheets.Count);
+    }
+
+    [Fact]
+    public async Task Exam_scores_can_be_uploaded_and_corrected_until_the_head_approves()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var teacher = api.LoginAs(school.TeacherId, school.Id);
+        var parent = api.LoginAs(school.ParentId, school.Id);
+        var head = api.LoginAs(school.HeadId, school.Id);
+        var url = $"/classes/{school.ClassId}/exam-uploads";
+        async Task<byte[]> Filled(int score, string subject = "Maths")
+        {
+            using var book = new XLWorkbook(new MemoryStream(
+                await teacher.GetByteArrayAsync($"/classes/{school.ClassId}/exam-template", Stop)));
+            book.Worksheet(subject).Cell(2, 2).Value = score;
+            using var file = new MemoryStream();
+            book.SaveAs(file);
+            return file.ToArray();
+        }
+        Task<ScorePreviewResponse> Check(HttpClient client, byte[] file) =>
+            client.Post($"{url}/preview", ExamForm(file)).Read<ScorePreviewResponse>();
+
+        // A file of test scores is not taken for the exam, and an exam score is out of 60.
+        Assert.Equal(SheetProblem.WrongColumns, (await Check(teacher, Excel(("Maths", [["Ada A", 15]])))).Sheets[0].Problem);
+        Assert.Equal(RowProblem.AboveMaximum, (await Check(teacher, await Filled(61))).Sheets
+            .Single(sheet => sheet.SheetName == "Maths").Rows[0].Problem);
+        Assert.Equal(0, (await Check(api.LoginAs(school.SubjectTeacherId, school.Id), await Filled(40, "English"))).RowsToSave);
+
+        foreach (var score in new[] { 40, 50 })
+        {
+            var file = await Filled(score);
+            var preview = await Check(teacher, file);
+            Assert.Equal((1, 1), (preview.RowsToSave, preview.RowsToSkip));
+            await teacher.Post(url, ExamForm(await Filled(score + 1), preview.ConfirmCode)).Is(HttpStatusCode.Conflict, "previewed");
+            await teacher.Post(url, ExamForm(file, preview.ConfirmCode)).Is(HttpStatusCode.OK);
+        }
+        var line = Assert.Single(Assert.Single(
+            await teacher.Get<List<TermResultResponse>>($"/classes/{school.ClassId}/results")).Lines);
+        Assert.Equal(("Maths", 50m, "C"), (line.Subject, line.ExamScore!.Value, line.Grade));
+        Assert.Empty(await parent.Get<List<AlertResponse>>("/alerts"));
+        await head.Put($"/classes/{school.ClassId}/subjects", new { subjectIds = new[] { school.EnglishId } })
+            .Is(HttpStatusCode.Conflict);
+
+        await head.Post($"/classes/{school.ClassId}/results/approve").Is(HttpStatusCode.OK);
+        var late = await Filled(55);
+        await teacher.Post(url, ExamForm(late, (await Check(teacher, late)).ConfirmCode)).Is(HttpStatusCode.Conflict, "approved");
+    }
+
+    [Fact]
+    public async Task A_pupil_who_changes_class_does_not_block_the_results_of_the_new_class()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var head = api.LoginAs(school.HeadId, school.Id);
+        var teacher = api.LoginAs(school.TeacherId, school.Id);
+        var other = api.LoginAs(school.OtherTeacherId, school.Id);
+        await head.Put($"/classes/{school.OtherClassId}/subjects", new { subjectIds = new[] { school.EnglishId } }).Is(HttpStatusCode.OK);
+        await teacher.Post($"/classes/{school.ClassId}/tests", new
+        {
+            subjectId = school.MathsId, title = "Quiz", maxScore = 10, scores = new[] { new { studentId = school.PupilId, score = 7 } }
+        }).Is(HttpStatusCode.OK);
+        await teacher.Post($"/classes/{school.ClassId}/results/calculate").Is(HttpStatusCode.OK);
+        await head.Post($"/classes/{school.OtherClassId}/enrolments", new { studentIds = new[] { school.PupilId } }).Is(HttpStatusCode.OK);
+
+        await other.Put($"/classes/{school.OtherClassId}/results/exam-scores", new
+        {
+            subjectId = school.EnglishId,
+            scores = new[] { school.PupilId, school.OtherClassPupilId }.Select(studentId => new { studentId, score = 30 })
+        }).Is(HttpStatusCode.OK);
+
+        await head.Post($"/classes/{school.OtherClassId}/results/approve").Is(HttpStatusCode.OK);
+        Assert.All(await head.Get<List<TermResultResponse>>($"/classes/{school.OtherClassId}/results"),
+            row => Assert.Equal("English", Assert.Single(row.Lines).Subject));
+    }
+
     [Fact]
     public async Task A_subject_teacher_handles_only_their_subject()
     {

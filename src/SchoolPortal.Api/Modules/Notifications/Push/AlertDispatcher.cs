@@ -62,6 +62,11 @@ public sealed class AlertDispatcher(
                 await push.Send(phone, alert.Title, alert.Body, stop);
                 sent++;
             }
+            catch (PhoneGoneException problem)
+            {
+                error = problem.Message;
+                await school.Devices.Where(device => device.PushToken == phone).ExecuteDeleteAsync(stop);
+            }
             catch (Exception problem) when (!stop.IsCancellationRequested)
             {
                 error = problem.Message.Length > 1000 ? problem.Message[..1000] : problem.Message;

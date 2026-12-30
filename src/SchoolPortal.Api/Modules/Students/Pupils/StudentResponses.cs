@@ -6,3 +6,7 @@ public sealed record StudentResponse(
     StudentStatus Status, Guid? ClassId, string? ClassName, string? CardCode);
 
 public sealed record CardCodeResponse(string CardCode);
+
+/// <summary>A pupil who has no class this term. LastClassName is empty for a pupil who never had one.</summary>
+public sealed record UnplacedStudentResponse(
+    Guid Id, string AdmissionNo, string FirstName, string LastName, string? LastClassName, bool WasInThisClass);

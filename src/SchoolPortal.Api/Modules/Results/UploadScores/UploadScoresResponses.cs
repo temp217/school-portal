@@ -26,3 +26,5 @@ public sealed record RowPreview(
 public sealed record MissingPupil(string SheetName, Guid StudentId, string StudentName);
 
 public sealed record ScoresSavedResponse(Guid UploadId, int RowsSaved, int RowsSkipped);
+
+public sealed record ExamFileSavedResponse(int RowsSaved, int RowsSkipped);

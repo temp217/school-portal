@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261230002729_AddSchoolBranding";
+    public override string LastMigrationId => "20261230015847_SubjectsPerClass";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -803,6 +803,36 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Schools.ClassSubject", b =>
+            {
+                b.Property<Guid>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("ClassId")
+                    .HasColumnType("uuid");
+
+                b.Property<DateTimeOffset>("CreatedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.Property<Guid>("SchoolId")
+                    .HasColumnType("uuid");
+
+                b.Property<Guid>("SubjectId")
+                    .HasColumnType("uuid");
+
+                b.HasKey("Id");
+
+                b.HasIndex("SchoolId");
+
+                b.HasIndex("SubjectId");
+
+                b.HasIndex("ClassId", "SubjectId")
+                    .IsUnique();
+
+                b.ToTable("ClassSubjects");
+            });
+
         modelBuilder.Entity("SchoolPortal.Api.Modules.Schools.ClassTeacher", b =>
             {
                 b.Property<Guid>("Id")
@@ -824,6 +854,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<Guid>("TeacherId")
                     .HasColumnType("uuid");
 
+                b.Property<Guid>("TermId")
+                    .HasColumnType("uuid");
+
                 b.HasKey("Id");
 
                 b.HasIndex("SchoolId");
@@ -832,7 +865,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("TeacherId");
 
-                var index = b.HasIndex("ClassId", "TeacherId", "SubjectId")
+                b.HasIndex("TermId");
+
+                var index = b.HasIndex("ClassId", "TermId", "TeacherId", "SubjectId")
                     .IsUnique();
 
                 NpgsqlIndexBuilderExtensions.AreNullsDistinct(index, false);
@@ -1638,6 +1673,33 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Test");
             });
 
+        modelBuilder.Entity("SchoolPortal.Api.Modules.Schools.ClassSubject", b =>
+            {
+                b.HasOne("SchoolPortal.Api.Modules.Schools.SchoolClass", "Class")
+                    .WithMany("Subjects")
+                    .HasForeignKey("ClassId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("SchoolPortal.Api.Modules.Schools.School", "School")
+                    .WithMany()
+                    .HasForeignKey("SchoolId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("SchoolPortal.Api.Modules.Schools.Subject", "Subject")
+                    .WithMany()
+                    .HasForeignKey("SubjectId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Class");
+
+                b.Navigation("School");
+
+                b.Navigation("Subject");
+            });
+
         modelBuilder.Entity("SchoolPortal.Api.Modules.Schools.ClassTeacher", b =>
             {
                 b.HasOne("SchoolPortal.Api.Modules.Schools.SchoolClass", "Class")
@@ -1663,6 +1725,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
 
+                b.HasOne("SchoolPortal.Api.Modules.Schools.Term", "Term")
+                    .WithMany()
+                    .HasForeignKey("TermId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
                 b.Navigation("Class");
 
                 b.Navigation("School");
@@ -1670,6 +1738,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Subject");
 
                 b.Navigation("Teacher");
+
+                b.Navigation("Term");
             });
 
         modelBuilder.Entity("SchoolPortal.Api.Modules.Schools.Enrolment", b =>
@@ -1854,6 +1924,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("SchoolPortal.Api.Modules.Schools.SchoolClass", b =>
             {
                 b.Navigation("Enrolments");
+
+                b.Navigation("Subjects");
 
                 b.Navigation("Teachers");
             });

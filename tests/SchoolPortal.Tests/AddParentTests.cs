@@ -71,6 +71,29 @@ public class AddParentTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task One_parent_can_have_children_in_two_classes()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var phone = TestSchool.NewPhone();
+        var first = await Add(api.LoginAs(school.TeacherId, school.Id), school.PupilId, phone).Read<InviteCodeResponse>();
+        await Accept(first.Code, phone).Is(HttpStatusCode.OK);
+
+        // The teacher of the other child invites the same phone number. It stays one login, now with two children.
+        var second = await Add(api.LoginAs(school.OtherTeacherId, school.Id), school.OtherClassPupilId, phone)
+            .Read<InviteCodeResponse>();
+        var session = await Accept(second.Code, phone).Read<SessionResponse>();
+
+        var parent = api.CreateClient();
+        parent.DefaultRequestHeaders.Authorization = new("Bearer", session.AccessToken);
+        var children = await parent.Get<List<StudentResponse>>("/my-children");
+        Assert.Equal([(school.PupilId, "Primary 5 A"), (school.OtherClassPupilId, "Primary 5 B")],
+            children.OrderBy(row => row.ClassName).Select(row => (row.Id, row.ClassName!)));
+        // Each teacher still sees only their own class.
+        Assert.Equal(HttpStatusCode.Forbidden,
+            await api.LoginAs(school.TeacherId, school.Id).Status($"/students/{school.OtherClassPupilId}"));
+    }
+
+    [Fact]
     public async Task The_same_parent_cannot_be_invited_twice_to_one_child()
     {
         var school = await TestSchool.Create(api, Stop);

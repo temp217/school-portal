@@ -21,6 +21,9 @@ public static class Policies
     /// <summary>The class teacher of {classId}.</summary>
     public const string ClassTeacher = nameof(ClassTeacher);
 
+    /// <summary>The class teacher of {classId}, or the head. They choose who is in the class.</summary>
+    public const string ClassPlacer = nameof(ClassPlacer);
+
     /// <summary>Any teacher in {classId}, for their own subjects.</summary>
     public const string ClassMarker = nameof(ClassMarker);
 
@@ -35,6 +38,9 @@ public static class Policies
 
     /// <summary>A teacher of the child, or the proprietor, head or office. Not parents.</summary>
     public const string ChildStaff = nameof(ChildStaff);
+
+    /// <summary>A teacher of the child, the head or the office. The proprietor only looks.</summary>
+    public const string ChildCard = nameof(ChildCard);
 
     /// <summary>A parent linked to {studentId}.</summary>
     public const string ChildParent = nameof(ChildParent);
@@ -56,6 +62,8 @@ public static class Policies
         Add(Member, (access, _) => access.HasRole([.. SchoolAccess.Staff, SchoolRole.Parent]));
 
         Add(ClassTeacher, async (access, http) => Id(http, "classId") is { } id && await access.IsClassTeacher(id));
+        Add(ClassPlacer, async (access, http) => Id(http, "classId") is { } id
+            && (await access.HasRole(SchoolRole.Head) || await access.IsClassTeacher(id)));
         Add(ClassMarker, async (access, http) => Id(http, "classId") is { } id && await access.TeachesIn(id));
         Add(ClassViewer, async (access, http) => Id(http, "classId") is { } id
             && (await access.HasRole(SchoolAccess.Office) || await access.TeachesIn(id)));
@@ -65,6 +73,8 @@ public static class Policies
         Add(ChildParent, async (access, http) => Id(http, "studentId") is { } id && await access.IsParentOf(id));
         Add(ChildStaff, async (access, http) => Id(http, "studentId") is { } id
             && (await access.HasRole(SchoolAccess.Office) || await access.TeachesPupil(id)));
+        Add(ChildCard, async (access, http) => Id(http, "studentId") is { } id
+            && (await access.HasRole(SchoolAccess.Desk) || await access.TeachesPupil(id)));
         Add(ChildViewer, async (access, http) => Id(http, "studentId") is { } id
             && (await access.IsParentOf(id) || await access.HasRole(SchoolAccess.Office)
                 || await access.TeachesPupil(id)));

@@ -8,7 +8,7 @@ public static class TermEndpoints
         terms.MapGet("/", List).RequireAuthorization(Policies.Member).WithSummary("All terms, newest first");
         terms.MapPost("/", Create).RequireAuthorization(Policies.Manager).WithSummary("Add a term");
         terms.MapPost("/{termId:guid}/make-current", MakeCurrent).RequireAuthorization(Policies.Manager)
-            .WithSummary("Start using this term. Put pupils in classes again after this");
+            .WithSummary("Start using this term. Copies the teachers. Class teachers then pick their pupils");
     }
 
     private static async Task<Ok<List<TermResponse>>> List(AppDbContext db, CancellationToken stop) =>
@@ -34,14 +34,32 @@ public static class TermEndpoints
     {
         // Two steps in one transaction, because the database allows only one current term.
         await using var transaction = await db.Database.BeginTransactionAsync(stop);
+        var before = await db.CurrentTermId(stop);
         await db.Terms.Where(row => row.IsCurrent && row.Id != termId)
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.IsCurrent, false), stop);
         var changed = await db.Terms.Where(row => row.Id == termId)
             .ExecuteUpdateAsync(set => set.SetProperty(row => row.IsCurrent, true), stop);
         if (changed == 0)
             return TypedResults.NotFound();
+        if (before is { } last && last != termId)
+            await CopyTeachers(db, last, termId, stop);
 
         await transaction.CommitAsync(stop);
         return TypedResults.NoContent();
+    }
+
+    /// <summary>Only into a term that has no teachers yet, so going back to a term does not change it.</summary>
+    private static async Task CopyTeachers(AppDbContext db, Guid from, Guid to, CancellationToken stop)
+    {
+        if (await db.ClassTeachers.AnyAsync(row => row.TermId == to, stop))
+            return;
+        var rows = await db.ClassTeachers.AsNoTracking().Where(row => row.TermId == from
+            && db.SchoolMembers.Any(member => member.UserId == row.TeacherId
+                && member.Role == SchoolRole.Teacher && member.Status == MemberStatus.Active)).ToListAsync(stop);
+        db.ClassTeachers.AddRange(rows.Select(row => new ClassTeacher
+        {
+            TermId = to, ClassId = row.ClassId, TeacherId = row.TeacherId, SubjectId = row.SubjectId
+        }));
+        await db.SaveChangesAsync(stop);
     }
 }

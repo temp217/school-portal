@@ -3,7 +3,7 @@ using ClosedXML.Excel;
 
 namespace SchoolPortal.Api.Modules.Results;
 
-/// <summary>Reads and writes the Excel file: one sheet per subject, with Name, Score and Comment.</summary>
+/// <summary>Reads and writes the Excel file: one sheet per subject, with Name, Score and Comment. For an exam: Name and Exam score.</summary>
 public static class ScoreWorkbook
 {
     public const string ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -11,7 +11,10 @@ public static class ScoreWorkbook
     private const long MaxUnpackedBytes = 50 * 1024 * 1024;
     private const int MaxSheets = 40;
     private const int MaxRows = 1000;
-    private static readonly string[] Columns = ["Name", "Score", "Comment"];
+    private static readonly string[] TestColumns = ["Name", "Score", "Comment"];
+
+    // Another title for the score, so a file of test scores cannot be saved as the exam by mistake.
+    private static readonly string[] ExamColumns = ["Name", "Exam score"];
 
     /// <summary>Two pupils can share a name. Then the admission number is added to tell them apart.</summary>
     public static Dictionary<Guid, string> NamesFor(IReadOnlyList<Student> pupils)
@@ -22,19 +25,22 @@ public static class ScoreWorkbook
             ? $"{FullName(pupil)} ({pupil.AdmissionNo})" : FullName(pupil));
     }
 
-    public static byte[] Template(IReadOnlyList<Subject> subjects, IReadOnlyList<Student> pupils)
+    public static byte[] Template(IReadOnlyList<Subject> subjects, IReadOnlyList<Student> pupils, bool isExam = false)
     {
+        var columns = isExam ? ExamColumns : TestColumns;
         var names = NamesFor(pupils);
         using var workbook = new XLWorkbook();
         foreach (var subject in subjects)
         {
             var sheet = workbook.AddWorksheet(subject.Name);
-            for (var column = 0; column < Columns.Length; column++)
-                sheet.Cell(1, column + 1).SetValue(Columns[column]).Style.Font.SetBold();
+            for (var column = 0; column < columns.Length; column++)
+                sheet.Cell(1, column + 1).SetValue(columns[column]).Style.Font.SetBold();
             for (var index = 0; index < pupils.Count; index++)
                 sheet.Cell(index + 2, 1).SetValue(names[pupils[index].Id]);
             sheet.Column(1).Width = 35;
-            sheet.Column(3).Width = 40;
+            sheet.Column(2).Width = 12;
+            if (!isExam)
+                sheet.Column(3).Width = 40;
             sheet.SheetView.FreezeRows(1);
         }
         using var file = new MemoryStream();
@@ -45,7 +51,7 @@ public static class ScoreWorkbook
     /// <summary>Null when the file is not an Excel file we can read, or is too big.</summary>
     public static List<SheetPreview>? Read(
         byte[] file, decimal maxScore, IReadOnlyList<Student> pupils, IReadOnlyList<Subject> allSubjects,
-        IReadOnlySet<Guid> allowedSubjects, IReadOnlySet<Guid> alreadySaved)
+        IReadOnlySet<Guid> allowedSubjects, IReadOnlySet<Guid> alreadySaved, bool isExam = false)
     {
         try
         {
@@ -73,10 +79,10 @@ public static class ScoreWorkbook
                     : !allowedSubjects.Contains(subject.Id) ? SheetProblem.NotYourSubject
                     : alreadySaved.Contains(subject.Id) ? SheetProblem.AlreadySaved
                     : !seen.Add(subject.Id) ? SheetProblem.RepeatedSubject
-                    : !HasColumns(sheet) ? SheetProblem.WrongColumns
+                    : !HasColumns(sheet, isExam) ? SheetProblem.WrongColumns
                     : null;
                 return problem is null
-                    ? new SheetPreview(sheet.Name, subject!.Id, null, ReadRows(sheet, maxScore, idsByName))
+                    ? new SheetPreview(sheet.Name, subject!.Id, null, ReadRows(sheet, maxScore, idsByName, isExam))
                     : new SheetPreview(sheet.Name, subject?.Id, problem, []);
             }
         }
@@ -87,18 +93,18 @@ public static class ScoreWorkbook
         }
     }
 
-    private static bool HasColumns(IXLWorksheet sheet) => Columns.Index().All(column =>
+    private static bool HasColumns(IXLWorksheet sheet, bool isExam) => (isExam ? ExamColumns : TestColumns).Index().All(column =>
         Text(sheet.Cell(1, column.Index + 1)).Equals(column.Item, StringComparison.OrdinalIgnoreCase));
 
     private static List<RowPreview> ReadRows(
-        IXLWorksheet sheet, decimal maxScore, Dictionary<string, Guid> idsByName)
+        IXLWorksheet sheet, decimal maxScore, Dictionary<string, Guid> idsByName, bool isExam)
     {
         var rows = new List<RowPreview>();
         for (var number = 2; number <= (sheet.LastRowUsed()?.RowNumber() ?? 1); number++)
         {
             var name = string.Join(' ', Text(sheet.Cell(number, 1)).Split(' ', StringSplitOptions.RemoveEmptyEntries));
             var scoreText = Text(sheet.Cell(number, 2));
-            var comment = Text(sheet.Cell(number, 3));
+            var comment = isExam ? "" : Text(sheet.Cell(number, 3));
             if (name == "" && scoreText == "" && comment == "")
                 continue;
 

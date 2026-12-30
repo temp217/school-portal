@@ -54,9 +54,9 @@ If port 5432 is in use, stop the other database first (`docker ps` shows it).
 2. In Swagger, call `POST /auth/accept-invite` with the code it prints, the phone and a new password.
 3. Copy `accessToken` from `data` in the answer, press **Authorize** and paste it. It lasts 15 minutes. Then
    use `POST /auth/refresh`, or log in again.
-4. As the proprietor, add a term and make it current, then add subjects, a class, and invite a
-   teacher. When the teacher has accepted, assign them to the class with their user id from
-   `GET /staff`.
+4. As the proprietor, add a term and make it current, then add a class, and invite the head and
+   a teacher. When the teacher has accepted, assign them to the class with their user id from
+   `GET /staff`. The head adds the subjects.
 5. Log in as the teacher to add pupils and invite parents.
 
 ## What every answer looks like
@@ -89,7 +89,7 @@ Endpoints return only their data. `Shared/Responses` adds the rest, for Swagger 
 |---|---|
 | `Endpoints.cs` | The list of every endpoint group |
 | `Modules/<module>/<feature>` | One feature: its endpoints, requests and responses in separate files |
-| `Modules/*/Models.cs` | The 26 tables, as C# classes |
+| `Modules/*/Models.cs` | The 27 tables, as C# classes |
 | `Shared/Database/AppDbContext.cs` | The database, and the rule that keeps schools apart |
 | `Shared/Database/Configurations` | Unique rules, text lengths, indexes |
 | `Shared/Security/Policies.cs` | Who may use an endpoint, such as `ClassTeacher` or `ChildParent` |
@@ -104,11 +104,11 @@ Endpoints return only their data. `Shared/Responses` adds the rest, for Swagger 
 | Person | Can |
 |---|---|
 | Platform owner | Create a school, with the command above |
-| Proprietor | Invite and remove staff, and everything a head does except comment on, approve and release results |
-| Head | Terms, subjects, classes, moving pupils. Comments on, approves and releases results |
+| Proprietor | Staff, terms, classes and their teachers, logo and colours. Sees pupils and results, but cannot change them |
+| Head | Terms, subjects, the subjects of each class, classes and their teachers, moving pupils, marking them as left, notices. Comments on, approves and releases results |
 | Office | See all pupils and classes, scan at the gate, send notices |
 | Gate | Scan pupils in and out |
-| Class teacher | Everything for their own class: pupils, parents, photos, register, scores, results |
+| Class teacher | Everything for their own class this term: picking and adding pupils, parents, photos, register, scores, results |
 | Subject teacher | Scores for their own subject in that class |
 | Parent | See their own children, answer notices |
 
@@ -153,8 +153,12 @@ B from 60, C from 50, D from 45, E from 40, and F below. Change them in `GradeSc
 
 ## Before going live
 
-- **Push alerts are fake.** In development they are written to the log. Elsewhere they wait in the
-  database, and parents read them with `GET /alerts`. Write a real `IPushSender` and register it.
+- **Push alerts are off.** In development they are written to the log. Elsewhere they wait in the
+  database, and parents read them with `GET /alerts`. To send real ones, set up the app first (see its
+  README), then set `Push__Sender=Expo`, and `Push__ExpoAccessToken` if the Expo account asks for one.
+  Alerts name the child, and pass through Expo, Google and Apple. Say so to parents. Alerts already
+  waiting go out at once when this is turned on. We do not read Expo's delivery receipts yet, so
+  "sent" means that Expo took it.
 - **SMS is not built**, so there is no "forgot password". Invite codes are passed on by hand.
 - **Pupil photos are held by Cloudinary**, an outside company. Say so when asking parents for consent.
 - **More than one server:** rate limits are counted per server, and the data protection keys that
