@@ -20,7 +20,16 @@ You need the .NET 11 SDK and Docker Desktop. Run these in the VS Code terminal, 
    dotnet user-secrets set "Authentication:Schemes:Bearer:SigningKeys:0:Value" "$(openssl rand -base64 32)" --project src/SchoolPortal.Api
    ```
 
-3. Start the database, create the tables and run the API:
+3. Add your Cloudinary details, where logos and pupil photos are kept. They are on the API Keys page of
+   the Cloudinary console. The key needs permission to create and delete files:
+
+   ```bash
+   dotnet user-secrets set "Cloudinary:CloudName" "<cloud name>" --project src/SchoolPortal.Api
+   dotnet user-secrets set "Cloudinary:ApiKey" "<api key>" --project src/SchoolPortal.Api
+   dotnet user-secrets set "Cloudinary:ApiSecret" "<api secret>" --project src/SchoolPortal.Api
+   ```
+
+4. Start the database, create the tables and run the API:
 
    ```bash
    docker compose up -d
@@ -43,12 +52,34 @@ If port 5432 is in use, stop the other database first (`docker ps` shows it).
    ```
 
 2. In Swagger, call `POST /auth/accept-invite` with the code it prints, the phone and a new password.
-3. Copy `accessToken` from the answer, press **Authorize** and paste it. It lasts 15 minutes. Then
+3. Copy `accessToken` from `data` in the answer, press **Authorize** and paste it. It lasts 15 minutes. Then
    use `POST /auth/refresh`, or log in again.
 4. As the proprietor, add a term and make it current, then add subjects, a class, and invite a
    teacher. When the teacher has accepted, assign them to the class with their user id from
    `GET /staff`.
 5. Log in as the teacher to add pupils and invite parents.
+
+## What every answer looks like
+
+Check `status` first. Then read `data`, or show `message`. The HTTP code is still correct too, such as
+401 when the login has ended.
+
+```json
+{ "status": true, "message": "Success", "data": { "name": "Hope School" } }
+{ "status": false, "message": "Some fields are wrong. Correct them and try again.", "data": null, "errors": { "Phone": ["..."] } }
+```
+
+`errors` is only there when fields are wrong. Files (photos and the Excel template) are sent as they are.
+Endpoints return only their data. `Shared/Responses` adds the rest, for Swagger too.
+
+## Logo, colours and files
+
+- The proprietor uses `PUT /school/logo` and `PUT /school/theme`. `GET /school` gives everybody in the
+  school `logoUrl` and `theme`, which are empty until set. The apps use the logo as the background too.
+- Each school has one folder in Cloudinary, such as `hope-school-AB12CD`, with the join code at the end
+  because two schools can have the same name. It stays the same if the school is renamed.
+- Logos are public. Pupil photos are `authenticated` and open only through our own 10-minute links.
+- Tests use `FakeFileStore`, so they never touch Cloudinary.
 
 ## Where things are
 
@@ -60,6 +91,8 @@ If port 5432 is in use, stop the other database first (`docker ps` shows it).
 | `Shared/Database/AppDbContext.cs` | The database, and the rule that keeps schools apart |
 | `Shared/Database/Configurations` | Unique rules, text lengths, indexes |
 | `Shared/Security/Policies.cs` | Who may use an endpoint, such as `ClassTeacher` or `ChildParent` |
+| `Shared/Responses` | The shape of every answer and error |
+| `Shared/Files` | Cloudinary, and the folder of each school |
 | `Shared/Validation` | Checks for requests, such as `[ExistsInSchool<Student>]` |
 | `tests/SchoolPortal.Tests` | Tests against a real PostgreSQL |
 | `CLAUDE.md` | The project rules and decisions |
@@ -121,7 +154,7 @@ B from 60, C from 50, D from 45, E from 40, and F below. Change them in `GradeSc
 - **Push alerts are fake.** In development they are written to the log. Elsewhere they wait in the
   database, and parents read them with `GET /alerts`. Write a real `IPushSender` and register it.
 - **SMS is not built**, so there is no "forgot password". Invite codes are passed on by hand.
-- **Photos are in a folder** (`Storage:PhotoFolder`). Use cloud storage by writing another `IPhotoStore`.
+- **Pupil photos are held by Cloudinary**, an outside company. Say so when asking parents for consent.
 - **More than one server:** rate limits are counted per server, and the data protection keys that
   photo links use must be shared.
 - **Behind a proxy:** set up forwarded headers, or everybody shares one rate limit.

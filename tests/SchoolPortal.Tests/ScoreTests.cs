@@ -123,15 +123,15 @@ public class ScoreTests(ApiFixture api)
             subjectId, title = "Quiz", maxScore = 10, scores = new[] { new { studentId = school.PupilId, score = 7 } }
         };
         await maths.Post($"/classes/{school.ClassId}/tests", Typed(school.EnglishId)).Is(HttpStatusCode.Forbidden);
-        await maths.Post($"/classes/{school.ClassId}/tests", Typed(school.MathsId)).Is(HttpStatusCode.NoContent);
+        await maths.Post($"/classes/{school.ClassId}/tests", Typed(school.MathsId)).Is(HttpStatusCode.OK);
         await api.LoginAs(school.TeacherId, school.Id).Post($"/classes/{school.ClassId}/tests", Typed(school.EnglishId))
-            .Is(HttpStatusCode.NoContent);
+            .Is(HttpStatusCode.OK);
         var test = Assert.Single(await maths.Get<List<TestResponse>>($"/classes/{school.ClassId}/tests"));
         Assert.Equal("Maths", test.Subject);
         await maths.Put($"/classes/{school.ClassId}/tests/{test.Id}/scores/{school.PupilId}", new { score = 11 })
             .Is(HttpStatusCode.BadRequest);
         await maths.Put($"/classes/{school.ClassId}/tests/{test.Id}/scores/{school.PupilId}", new { score = 8 })
-            .Is(HttpStatusCode.NoContent);
+            .Is(HttpStatusCode.OK);
         await using var db = api.OpenDatabase(school.Id);
         Assert.Equal("7 -> 8", (await db.AuditLogs.SingleAsync(row => row.Action == "ScoreChanged", Stop)).Details);
     }

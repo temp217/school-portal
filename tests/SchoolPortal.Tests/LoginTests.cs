@@ -96,7 +96,7 @@ public class LoginTests(ApiFixture api)
         await Accept(cancelled, first).Is(HttpStatusCode.BadRequest);
         var owner = api.LoginAs(school.ProprietorId, school.Id);
         var waiting = (await owner.Get<List<InviteResponse>>("/invites")).Single(row => row.State == InviteState.Waiting);
-        await owner.Delete($"/invites/{waiting.Id}").Is(HttpStatusCode.NoContent);
+        await owner.Delete($"/invites/{waiting.Id}").Is(HttpStatusCode.OK);
 
         await Accept(expired, first).Is(HttpStatusCode.BadRequest);
         await Accept(cancelled, second).Is(HttpStatusCode.BadRequest);
@@ -154,7 +154,7 @@ public class LoginTests(ApiFixture api)
 
         var owner = api.LoginAs(first.ProprietorId, first.Id);
         var member = (await owner.Get<List<StaffResponse>>("/staff")).Single(row => row.Phone == phone);
-        await owner.Delete($"/staff/{member.MemberId}").Is(HttpStatusCode.NoContent);
+        await owner.Delete($"/staff/{member.MemberId}").Is(HttpStatusCode.OK);
         Assert.Equal(HttpStatusCode.Forbidden, await WithToken(session).Status("/school"));
         await Accept(code, phone).Is(HttpStatusCode.OK);
     }
@@ -181,7 +181,7 @@ public class LoginTests(ApiFixture api)
         var school = await TestSchool.Create(api, Stop);
         var phone = TestSchool.NewPhone();
         var first = await Accept(await InviteStaff(school, phone, "Office"), phone).Read<SessionResponse>();
-        await WithToken(first).Post("/auth/logout").Is(HttpStatusCode.NoContent);
+        await WithToken(first).Post("/auth/logout").Is(HttpStatusCode.OK);
         await Refresh(first).Is(HttpStatusCode.Unauthorized);
 
         var second = await Login(phone).Read<SessionResponse>();

@@ -23,16 +23,16 @@ public class ResultTests(ApiFixture api)
             {
                 subjectId = school.MathsId, title, maxScore = 20,
                 scores = new[] { new { studentId = school.PupilId, score } }
-            }).Is(HttpStatusCode.NoContent);
+            }).Is(HttpStatusCode.OK);
 
         // 33 out of 40 is 33 of the 40 test marks. The exam is still missing.
         var calculated = await teacher.Post($"{url}/calculate").Read<CalculatedResponse>();
         Assert.Equal("Maths", Assert.Single(calculated.Missing).Subject);
         await head.Post($"{url}/approve").Is(HttpStatusCode.Conflict, "1 exam scores are missing");
         await teacher.Put($"{url}/exam-scores", Exam(school.MathsId, 61)).Is(HttpStatusCode.BadRequest);
-        await teacher.Put($"{url}/exam-scores", Exam(school.MathsId, 40)).Is(HttpStatusCode.NoContent);
-        await teacher.Put($"{url}/exam-scores", Exam(school.EnglishId, 42)).Is(HttpStatusCode.NoContent);
-        await teacher.Put($"{url}/{school.PupilId}/teacher-comment", new { comment = "Well done" }).Is(HttpStatusCode.NoContent);
+        await teacher.Put($"{url}/exam-scores", Exam(school.MathsId, 40)).Is(HttpStatusCode.OK);
+        await teacher.Put($"{url}/exam-scores", Exam(school.EnglishId, 42)).Is(HttpStatusCode.OK);
+        await teacher.Put($"{url}/{school.PupilId}/teacher-comment", new { comment = "Well done" }).Is(HttpStatusCode.OK);
         await teacher.Put($"{url}/{school.PupilId}/head-comment", new { comment = "x" }).Is(HttpStatusCode.Forbidden);
 
         var draft = Assert.Single(await teacher.Get<List<TermResultResponse>>(url));
@@ -43,19 +43,19 @@ public class ResultTests(ApiFixture api)
         await teacher.Post($"{url}/approve").Is(HttpStatusCode.Forbidden);
         await api.LoginAs(school.ProprietorId, school.Id).Post($"{url}/release").Is(HttpStatusCode.Forbidden);
         await head.Post($"{url}/release").Is(HttpStatusCode.Conflict);
-        await head.Post($"{url}/approve").Is(HttpStatusCode.NoContent);
+        await head.Post($"{url}/approve").Is(HttpStatusCode.OK);
         await teacher.Put($"{url}/exam-scores", Exam(school.MathsId, 60)).Is(HttpStatusCode.Conflict, "approved");
         Assert.Empty(await parent.Get<List<TermResultResponse>>(mine));
 
-        await head.Post($"{url}/release").Is(HttpStatusCode.NoContent);
+        await head.Post($"{url}/release").Is(HttpStatusCode.OK);
         await head.Post($"{url}/release").Is(HttpStatusCode.Conflict);
         var released = Assert.Single(await parent.Get<List<TermResultResponse>>(mine));
         Assert.Equal((57.5m, "Well done", "2026/2027 First"), (released.Average, released.TeacherComment, released.Term));
         Assert.Single(await parent.Get<List<AlertResponse>>("/alerts"), row => row.Type == AlertType.Result);
 
-        await head.Post($"{url}/reopen").Is(HttpStatusCode.NoContent);
+        await head.Post($"{url}/reopen").Is(HttpStatusCode.OK);
         Assert.Empty(await parent.Get<List<TermResultResponse>>(mine));
-        await teacher.Put($"{url}/exam-scores", Exam(school.MathsId, 60)).Is(HttpStatusCode.NoContent);
+        await teacher.Put($"{url}/exam-scores", Exam(school.MathsId, 60)).Is(HttpStatusCode.OK);
         await using var db = api.OpenDatabase(school.Id);
         Assert.True(await db.AuditLogs.AnyAsync(row => row.Details == "40 -> 60", Stop));
     }

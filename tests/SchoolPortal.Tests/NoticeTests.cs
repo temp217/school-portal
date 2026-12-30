@@ -24,8 +24,8 @@ public class NoticeTests(ApiFixture api)
         Assert.Equal("Trip", Assert.Single(await parent.Get<List<NoticeResponse>>("/notices")).Title);
         Assert.Equal("Trip", Assert.Single(await parent.Get<List<AlertResponse>>("/alerts")).Title);
         var reply = new { studentId = school.PupilId, answer = true };
-        await parent.Put($"/notices/{trip.Id}/reply", reply).Is(HttpStatusCode.NoContent);
-        await parent.Put($"/notices/{trip.Id}/reply", reply with { answer = false }).Is(HttpStatusCode.NoContent);
+        await parent.Put($"/notices/{trip.Id}/reply", reply).Is(HttpStatusCode.OK);
+        await parent.Put($"/notices/{trip.Id}/reply", reply with { answer = false }).Is(HttpStatusCode.OK);
         await parent.Put($"/notices/{trip.Id}/reply", reply with { studentId = school.OtherClassPupilId }).Is(HttpStatusCode.Forbidden);
         await parent.Put($"/notices/{other.Id}/reply", reply).Is(HttpStatusCode.NotFound);
         Assert.False(Assert.Single(await teacher.Get<List<NoticeReplyResponse>>($"/notices/{trip.Id}/replies")).Answer);
@@ -72,7 +72,7 @@ public class NoticeTests(ApiFixture api)
         await api.LoginAs(second.ParentId, second.Id).Post("/devices", body).Is(HttpStatusCode.OK);
 
         await api.LoginAs(first.ParentId, first.Id).Delete($"/devices/{device.Id}").Is(HttpStatusCode.NotFound);
-        await api.LoginAs(second.ParentId, second.Id).Delete($"/devices/{device.Id}").Is(HttpStatusCode.NoContent);
+        await api.LoginAs(second.ParentId, second.Id).Delete($"/devices/{device.Id}").Is(HttpStatusCode.OK);
     }
 
     /// <summary>Makes this school's waiting alerts due now, runs the sender, and returns the newest alert.</summary>

@@ -14,7 +14,7 @@ public static class SwaggerSetup
         {
             document.Info.Title = "School Portal API";
             document.Info.Description =
-                "Log in with POST /auth/login, copy accessToken, then press Authorize and paste it.";
+                "Log in with POST /auth/login, copy accessToken from data, then press Authorize and paste it.";
             document.Components ??= new OpenApiComponents();
             document.Components.SecuritySchemes ??= new Dictionary<string, IOpenApiSecurityScheme>();
             document.Components.SecuritySchemes[Scheme] = new OpenApiSecurityScheme

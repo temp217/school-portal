@@ -23,7 +23,7 @@ public class SchoolTests(ApiFixture api)
         {
             session = "2026/2027", name = "Second", startsOn = "2027-01-11", endsOn = "2027-04-09"
         }).Read<TermResponse>();
-        await head.Post($"/terms/{term.Id}/make-current").Is(HttpStatusCode.NoContent);
+        await head.Post($"/terms/{term.Id}/make-current").Is(HttpStatusCode.OK);
         Assert.Equal(term.Id, (await head.Get<List<TermResponse>>("/terms")).Single(row => row.IsCurrent).Id);
 
         await head.Post("/subjects", new { name = "maths" }).Is(HttpStatusCode.Conflict);
@@ -33,9 +33,9 @@ public class SchoolTests(ApiFixture api)
         await head.Post("/classes", new { name = "Primary 6" }).Is(HttpStatusCode.Conflict, "already exists");
         await head.Post($"/classes/{room.Id}/teachers", new { teacherId = school.ParentId }).Is(HttpStatusCode.BadRequest);
         await head.Post($"/classes/{room.Id}/teachers", new { teacherId = school.TeacherId, subjectId = science.Id })
-            .Is(HttpStatusCode.NoContent);
+            .Is(HttpStatusCode.OK);
         await head.Post($"/classes/{room.Id}/enrolments", new { studentIds = new[] { school.PupilId } })
-            .Is(HttpStatusCode.NoContent);
+            .Is(HttpStatusCode.OK);
 
         Assert.Equal(school.PupilId, Assert.Single(
             await head.Get<List<StudentResponse>>($"/classes/{room.Id}/students")).Id);
@@ -69,7 +69,7 @@ public class SchoolTests(ApiFixture api)
         Assert.Equal((school.ClassId, "Primary 5 A"), (pupil.ClassId!.Value, pupil.ClassName));
         Assert.NotNull(pupil.CardCode);
         await teacher.Post($"/classes/{school.ClassId}/students", body).Is(HttpStatusCode.Conflict);
-        await teacher.Put($"/students/{pupil.Id}", body with { firstName = "Tobias" }).Is(HttpStatusCode.NoContent);
+        await teacher.Put($"/students/{pupil.Id}", body with { firstName = "Tobias" }).Is(HttpStatusCode.OK);
         Assert.Equal("Tobias", (await teacher.Get<StudentResponse>($"/students/{pupil.Id}")).FirstName);
         Assert.Single(await api.LoginAs(school.OfficeId, school.Id).Get<List<StudentResponse>>("/students?search=tobias"));
     }
@@ -90,7 +90,7 @@ public class SchoolTests(ApiFixture api)
         Assert.Equal(Png, await api.CreateClient().GetByteArrayAsync(seen.Link, Stop));
         Assert.Equal(HttpStatusCode.NotFound, await api.CreateClient().Status(seen.Link[..^3] + "abc"));
 
-        await teacher.Put($"{url}/{photo.Id}", new { isHidden = true, isMain = true }).Is(HttpStatusCode.NoContent);
+        await teacher.Put($"{url}/{photo.Id}", new { isHidden = true, isMain = true }).Is(HttpStatusCode.OK);
         Assert.Empty(await parent.Get<List<PhotoResponse>>(url));
         Assert.True(Assert.Single(await teacher.Get<List<PhotoResponse>>(url)).IsMain);
     }

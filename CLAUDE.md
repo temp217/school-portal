@@ -69,6 +69,10 @@ dashboard.
 - SMS is not used yet. Invite codes are shown once to the person who invites, who passes them on.
 - `IgnoreQueryFilters` is agreed in two places only: `SessionService.SchoolsOf` and
   `InviteService.Accept`.
+- Every JSON answer is `status`, `message`, `data`, with real HTTP codes. `Shared/Responses` adds this, so
+  endpoints return only their data.
+- Files go to Cloudinary, in one folder per school. Pupil photos are always `FileAccessLevel.Private`.
+- The logo is also the background image. Only the proprietor changes the logo and the five theme colours.
 - The owner asked for all seven phases in one go (29 December 2026). Later changes follow the way of
   working above.
 

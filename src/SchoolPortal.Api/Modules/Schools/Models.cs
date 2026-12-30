@@ -14,10 +14,28 @@ public class School : Entity
     /// <summary>Short code that parents type to find their school.</summary>
     public required string JoinCode { get; set; }
     public string? Address { get; set; }
+
+    /// <summary>The school's folder in file storage. Set by the first upload, and kept if the school is renamed.</summary>
+    public string? FileFolder { get; set; }
+
+    /// <summary>The logo, which the apps also use as the background image.</summary>
     public string? LogoKey { get; set; }
+
+    /// <summary>Empty means the default colours of the apps.</summary>
+    public SchoolTheme? Theme { get; set; }
     public Guid ProprietorId { get; set; }
     public User Proprietor { get; set; } = null!;
     public SchoolStatus Status { get; set; } = SchoolStatus.Active;
+}
+
+/// <summary>Colours such as #0B5D3B.</summary>
+public class SchoolTheme
+{
+    public required string Primary { get; set; }
+    public required string Secondary { get; set; }
+    public required string Accent { get; set; }
+    public required string Background { get; set; }
+    public required string Text { get; set; }
 }
 
 public class Term : SchoolEntity

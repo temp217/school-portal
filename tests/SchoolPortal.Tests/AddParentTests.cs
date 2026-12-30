@@ -112,7 +112,7 @@ public class AddParentTests(ApiFixture api)
         Assert.Equal(HttpStatusCode.OK, await parent.Status($"/students/{school.PupilId}"));
 
         await api.LoginAs(school.TeacherId, school.Id)
-            .Delete($"/students/{school.PupilId}/parents/{school.ParentId}").Is(HttpStatusCode.NoContent);
+            .Delete($"/students/{school.PupilId}/parents/{school.ParentId}").Is(HttpStatusCode.OK);
 
         Assert.Equal(HttpStatusCode.Forbidden, await parent.Status($"/students/{school.PupilId}"));
     }

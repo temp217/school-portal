@@ -48,7 +48,7 @@ builder.Services.AddAuthorizationBuilder()
 // Features
 builder.Services.AddScoped<SessionService>();
 builder.Services.AddScoped<InviteService>();
-builder.Services.AddSingleton<IPhotoStore, FolderPhotoStore>();
+builder.Services.AddFileStorage();
 builder.Services.AddSingleton<PhotoLinks>();
 builder.Services.AddScoped<UploadScoresService>();
 builder.Services.AddScoped<ClassResultsService>();
@@ -69,8 +69,9 @@ var app = builder.Build();
 if (args is [CreateSchoolCommand.Name, ..])
     return await CreateSchoolCommand.Run(app.Services, app.Configuration, Console.Out);
 
-// Stop now, not at the first login, if the signing key is missing.
+// Stop now, not at the first login, if the signing key or the Cloudinary details are missing.
 app.Services.GetRequiredService<JwtSettings>();
+app.Services.GetRequiredService<IFileStore>();
 
 app.UseErrorHandling();
 if (app.Environment.IsDevelopment())

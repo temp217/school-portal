@@ -9,7 +9,7 @@ public static class PhotoEndpoints
         var tagged = app.MapGroup("").WithTags("Photos");
         // No antiforgery token, because the login is a header and not a cookie.
         tagged.MapPost("/students/{studentId:guid}/photos", Upload).RequireAuthorization(Policies.ChildClassTeacher)
-            .DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(PhotoFile.MaxBytes + 100_000))
+            .DisableAntiforgery().WithMetadata(new RequestSizeLimitAttribute(ImageFile.MaxBytes + 100_000))
             .WithSummary("Add a photo of a child in your class. JPEG, PNG or WebP, up to 5 MB");
         tagged.MapGet("/students/{studentId:guid}/photos", List).RequireAuthorization(Policies.ChildViewer)
             .WithSummary("A child's photos, with links that work for 10 minutes");
@@ -19,24 +19,20 @@ public static class PhotoEndpoints
     }
 
     private static async Task<Results<Ok<PhotoResponse>, ProblemHttpResult>> Upload(
-        Guid studentId, IFormFile file, AppDbContext db, IPhotoStore store, PhotoLinks links,
-        ICurrentUser currentUser, ICurrentSchool school, CancellationToken stop,
+        Guid studentId, IFormFile file, AppDbContext db, IFileStore store, SchoolFolders folders,
+        PhotoLinks links, ICurrentUser currentUser, CancellationToken stop,
         [FromForm, StringLength(200)] string? caption = null, [FromForm] DateOnly? takenOn = null)
     {
-        if (file.Length > PhotoFile.MaxBytes)
-            return Problems.BadRequest("The photo is larger than 5 MB.");
-        using var memory = new MemoryStream();
-        await file.CopyToAsync(memory, stop);
-        var bytes = memory.ToArray();
-        if (PhotoFile.EndingOf(bytes) is not { } ending)
-            return Problems.BadRequest("Use a JPEG, PNG or WebP photo.");
+        var image = await ImageFile.Read(file, stop);
+        if (image.Problem is not null)
+            return Problems.BadRequest(image.Problem);
 
         var photo = new StudentPhoto
         {
             StudentId = studentId, Caption = caption, TakenOn = takenOn, UploadedById = currentUser.Id,
-            FileKey = $"{school.SchoolId}/{Guid.NewGuid():N}.{ending}"
+            FileKey = $"{await folders.Current(stop)}/students/{studentId}/{Guid.NewGuid():N}.{image.Ending}"
         };
-        await store.Save(photo.FileKey, bytes, stop);
+        await store.Save(photo.FileKey, image.Bytes, FileAccessLevel.Private, stop);
         try
         {
             db.StudentPhotos.Add(photo);
@@ -44,7 +40,7 @@ public static class PhotoEndpoints
         }
         catch
         {
-            store.Delete(photo.FileKey);
+            await store.Delete(photo.FileKey, FileAccessLevel.Private);
             throw;
         }
         return TypedResults.Ok(new PhotoResponse(
@@ -81,14 +77,14 @@ public static class PhotoEndpoints
         return TypedResults.NoContent();
     }
 
-    private static Results<FileStreamHttpResult, NotFound> Open(
-        string token, PhotoLinks links, IPhotoStore store, HttpResponse response)
+    private static async Task<Results<FileStreamHttpResult, NotFound>> Open(
+        string token, PhotoLinks links, IFileStore store, HttpResponse response, CancellationToken stop)
     {
-        if (links.Read(token) is not { } key || store.Open(key) is not { } photo)
+        if (links.Read(token) is not { } key || await store.OpenPrivate(key, stop) is not { } photo)
             return TypedResults.NotFound();
 
         response.Headers.CacheControl = "private, max-age=600";
         response.Headers.XContentTypeOptions = "nosniff";
-        return TypedResults.Stream(photo, PhotoFile.ContentTypeOf(key));
+        return TypedResults.Stream(photo, ImageFile.ContentTypeOf(key));
     }
 }

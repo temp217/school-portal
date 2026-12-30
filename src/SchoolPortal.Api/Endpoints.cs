@@ -1,10 +1,15 @@
+using SchoolPortal.Api.Shared.Responses;
+
 namespace SchoolPortal.Api;
 
 /// <summary>Every endpoint in the API, by module.</summary>
 public static class Endpoints
 {
-    public static void MapEndpoints(this IEndpointRouteBuilder app)
+    public static void MapEndpoints(this IEndpointRouteBuilder routes)
     {
+        // Every answer has the same shape: status, message and data.
+        var app = routes.MapGroup("").WithResponseFormat();
+
         app.MapGet("/health", async (AppDbContext db, CancellationToken stop) =>
             await db.Database.CanConnectAsync(stop)
                 ? Results.Ok(new { api = "running", database = "connected" })
@@ -18,6 +23,7 @@ public static class Endpoints
 
         // Schools
         app.MapSchool();
+        app.MapBranding();
         app.MapTerms();
         app.MapSubjects();
         app.MapClasses();

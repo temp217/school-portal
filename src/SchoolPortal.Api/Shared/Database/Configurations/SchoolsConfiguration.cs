@@ -10,6 +10,9 @@ public class SchoolConfiguration : IEntityTypeConfiguration<School>
     {
         school.Property(x => x.JoinCode).HasMaxLength(12);
         school.HasIndex(x => x.JoinCode).IsUnique();
+        school.Property(x => x.FileFolder).HasMaxLength(80);
+        school.Property(x => x.LogoKey).HasMaxLength(300);
+        school.ComplexProperty(x => x.Theme, theme => theme.ToJson());
     }
 }
 

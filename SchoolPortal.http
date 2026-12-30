@@ -3,7 +3,7 @@
 ### Is the API running, and can it reach the database?
 GET http://localhost:5080/health
 
-### Log in. Copy accessToken from the answer.
+### Log in. Copy accessToken from data in the answer.
 POST http://localhost:5080/auth/login
 Content-Type: application/json
 

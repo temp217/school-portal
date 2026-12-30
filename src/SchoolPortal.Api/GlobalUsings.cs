@@ -9,5 +9,6 @@ global using SchoolPortal.Api.Modules.Schools;
 global using SchoolPortal.Api.Modules.Students;
 global using SchoolPortal.Api.Shared;
 global using SchoolPortal.Api.Shared.Database;
+global using SchoolPortal.Api.Shared.Files;
 global using SchoolPortal.Api.Shared.Security;
 global using SchoolPortal.Api.Shared.Validation;

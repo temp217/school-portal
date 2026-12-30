@@ -2,10 +2,12 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using SchoolPortal.Api.Shared.Database;
+using SchoolPortal.Api.Shared.Files;
 using SchoolPortal.Api.Shared.Security;
 using SchoolPortal.Tests;
 using Testcontainers.PostgreSql;
@@ -22,7 +24,8 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const string Issuer = "tests";
     private readonly byte[] signingKey = RandomNumberGenerator.GetBytes(32);
-    private readonly string photoFolder = Directory.CreateTempSubdirectory("school-portal-tests").FullName;
+    /// <summary>Kept in memory, so tests never touch the real Cloudinary account.</summary>
+    public FakeFileStore Files { get; } = new();
     private readonly PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:17").Build();
 
     public async ValueTask InitializeAsync()
@@ -39,7 +42,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimits:RequestsPerMinutePerAddress", "100000");
         // Tests run the sender themselves, so that they know when it has finished.
         builder.UseSetting("Alerts:RunJob", "false");
-        builder.UseSetting("Storage:PhotoFolder", photoFolder);
+        builder.ConfigureTestServices(services => services.AddSingleton<IFileStore>(Files));
         builder.UseSetting("Logging:LogLevel:Microsoft.EntityFrameworkCore.Database.Command", "None");
         builder.UseSetting($"{bearer}:ValidIssuer", Issuer);
         builder.UseSetting($"{bearer}:ValidAudience", Issuer);
@@ -76,7 +79,6 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
     {
         await base.DisposeAsync();
         await postgres.DisposeAsync();
-        Directory.Delete(photoFolder, recursive: true);
     }
 
     private sealed record FixedSchool(Guid? SchoolId) : ICurrentSchool;

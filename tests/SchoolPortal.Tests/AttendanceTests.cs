@@ -53,20 +53,20 @@ public class AttendanceTests(ApiFixture api)
         };
         await teacher.Post($"{url}/confirm", new { date = Today }).Is(HttpStatusCode.Conflict, "1 are not marked");
 
-        await teacher.Put(url, Mark("Absent")).Is(HttpStatusCode.NoContent);
+        await teacher.Put(url, Mark("Absent")).Is(HttpStatusCode.OK);
         Assert.Empty(await parent.Get<List<AlertResponse>>("/alerts"));
         Assert.Empty(await parent.Get<List<AttendanceDayResponse>>($"/students/{school.PupilId}/attendance"));
 
         var answers = await Task.WhenAll(Enumerable.Range(0, 3).Select(_ => teacher.Post($"{url}/confirm", new { date = Today })));
-        Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.NoContent);
+        Assert.Single(answers, answer => answer.StatusCode == HttpStatusCode.OK);
         Assert.Equal(AlertType.Absence, Assert.Single(await parent.Get<List<AlertResponse>>("/alerts")).Type);
         Assert.Single(await parent.Get<List<AttendanceDayResponse>>($"/students/{school.PupilId}/attendance"));
 
         // Saving the same mark again sends nothing. A correction back to absent does.
-        await teacher.Put(url, Mark("Absent")).Is(HttpStatusCode.NoContent);
+        await teacher.Put(url, Mark("Absent")).Is(HttpStatusCode.OK);
         Assert.Single(await parent.Get<List<AlertResponse>>("/alerts"));
-        await teacher.Put(url, Mark("Present")).Is(HttpStatusCode.NoContent);
-        await teacher.Put(url, Mark("Absent")).Is(HttpStatusCode.NoContent);
+        await teacher.Put(url, Mark("Present")).Is(HttpStatusCode.OK);
+        await teacher.Put(url, Mark("Absent")).Is(HttpStatusCode.OK);
         Assert.Equal(2, (await parent.Get<List<AlertResponse>>("/alerts")).Count);
     }
 
