@@ -15,6 +15,8 @@ public static class ParentEndpoints
             .WithSummary("Change the relationship, or who may pick the child up");
         parents.MapDelete("/parents/{parentId:guid}", Remove).RequireAuthorization(Policies.ChildClassTeacher)
             .WithSummary("Unlink a parent. They stop seeing the child at once");
+        parents.MapGet("/consent", MyConsent).RequireAuthorization(Policies.ChildParent)
+            .WithSummary("When you agreed to the school using this child's data. Empty if you have not");
         parents.MapPost("/consent", Consent).RequireAuthorization(Policies.ChildParent)
             .WithSummary("The parent agrees to the school using this child's data");
     }
@@ -70,6 +72,12 @@ public static class ParentEndpoints
         await db.SaveChangesAsync(stop);
         return TypedResults.NoContent();
     }
+
+    private static async Task<Ok<ConsentResponse>> MyConsent(
+        Guid studentId, AppDbContext db, ICurrentUser currentUser, CancellationToken stop) =>
+        TypedResults.Ok(await db.StudentParents
+            .Where(link => link.StudentId == studentId && link.ParentId == currentUser.Id)
+            .Select(link => new ConsentResponse(link.ConsentAt)).SingleAsync(stop));
 
     private static async Task<NoContent> Consent(
         Guid studentId, AppDbContext db, ICurrentUser currentUser, SchoolClock clock, CancellationToken stop)

@@ -33,6 +33,10 @@ public sealed class UploadStudentsService(AppDbContext db, SchoolClock clock, IC
         if (sheet.Rows is null)
             return new WrongPupilColumns();
 
+        // Two saves at the same moment wait for each other, so the second one finds the pupils already there.
+        await using var transaction = await db.Database.BeginTransactionAsync(stop);
+        await db.Database.ExecuteSqlAsync($"""SELECT 1 FROM "Classes" WHERE "Id" = {classId} FOR UPDATE""", stop);
+
         // Checked again, because somebody can use an admission number after the preview.
         var rows = await CompareWithSchool(sheet.Rows, stop);
         if (rows.Any(HasProblem))
@@ -53,6 +57,7 @@ public sealed class UploadStudentsService(AppDbContext db, SchoolClock clock, IC
         }
         db.Audit(currentUser.Id, "PupilsUploaded", $"Classes/{classId}", $"{added.Count} added");
         await db.SaveChangesAsync(stop);
+        await transaction.CommitAsync(stop);
         return new StudentsSavedResponse(added.Count, rows.Count - added.Count);
     }
 

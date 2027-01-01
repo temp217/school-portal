@@ -32,6 +32,8 @@ public sealed class ErrorWriter : IProblemDetailsWriter
         BadHttpRequestException => "The request has a missing or wrong value.",
         Files.FileNotSavedException => Files.FileNotSavedException.ForPeople,
         { } when ErrorHandling.IsDuplicate(error) => "This already exists.",
+        { } when ErrorHandling.IsDeadlock(error) =>
+            "Somebody else was saving at the same moment, so this was not saved. Try again.",
         _ => null
     };
 

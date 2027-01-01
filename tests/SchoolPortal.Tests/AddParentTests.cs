@@ -25,6 +25,33 @@ public class AddParentTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task A_parent_agrees_once_and_sees_it_but_nobody_else_can_agree()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var theirs = await TestSchool.Create(api, Stop);
+        var parent = api.LoginAs(school.ParentId, school.Id);
+        var url = $"/students/{school.PupilId}/consent";
+
+        Assert.Null((await parent.Get<ConsentResponse>(url)).ConsentAt);
+        await parent.Post(url).Is(HttpStatusCode.OK);
+        var agreed = (await parent.Get<ConsentResponse>(url)).ConsentAt;
+        Assert.NotNull(agreed);
+        // Pressing again keeps the first time.
+        await parent.Post(url).Is(HttpStatusCode.OK);
+        Assert.Equal(agreed, (await parent.Get<ConsentResponse>(url)).ConsentAt);
+        Assert.Equal(agreed, Assert.Single(await api.LoginAs(school.TeacherId, school.Id)
+            .Get<List<ParentResponse>>($"/students/{school.PupilId}/parents")).ConsentAt);
+
+        foreach (var client in new[] { api.LoginAs(school.TeacherId, school.Id), api.LoginAs(school.HeadId, school.Id),
+            api.LoginAs(theirs.ParentId, theirs.Id) })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, await client.Status(url));
+            await client.Post(url).Is(HttpStatusCode.Forbidden);
+        }
+        Assert.Equal(HttpStatusCode.Forbidden, await parent.Status($"/students/{school.OtherClassPupilId}/consent"));
+    }
+
+    [Fact]
     public async Task A_removed_teacher_is_blocked_even_with_a_valid_token()
     {
         var school = await TestSchool.Create(api, Stop);

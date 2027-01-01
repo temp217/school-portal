@@ -5,6 +5,17 @@ namespace SchoolPortal.Tests;
 /// <summary>Every JSON answer has a status, a message and data, so the apps can read them all alike.</summary>
 public class ResponseTests(ApiFixture api)
 {
+    [Theory]
+    [InlineData("40P01", true)]
+    [InlineData("23505", false)]
+    public void A_deadlock_is_told_apart_from_other_errors(string code, bool expected)
+    {
+        var inside = new Npgsql.PostgresException("text", "ERROR", "ERROR", code);
+
+        Assert.Equal(expected, SchoolPortal.Api.Shared.ErrorHandling.IsDeadlock(new DbUpdateConcurrencyException("outside", inside)));
+        Assert.Equal(expected, SchoolPortal.Api.Shared.ErrorHandling.IsDeadlock(inside));
+    }
+
     private static CancellationToken Stop => TestContext.Current.CancellationToken;
 
     private static async Task<JsonElement> Check(HttpResponseMessage response, HttpStatusCode code)

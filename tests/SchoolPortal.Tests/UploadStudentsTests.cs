@@ -69,6 +69,24 @@ public class UploadStudentsTests(ApiFixture api)
     }
 
     [Fact]
+    public async Task Saving_a_big_file_many_times_at_once_adds_each_pupil_once()
+    {
+        var school = await TestSchool.Create(api, Stop);
+        var teacher = api.LoginAs(school.TeacherId, school.Id);
+        var url = Url(school.ClassId);
+        var file = Fill(await Template(teacher, school),
+            [.. Enumerable.Range(1, 60).Select(number => new object?[] { $"N{number}", "Pupil", $"Number {number}" })]);
+        var code = (await teacher.Post($"{url}/preview", Form(file)).Read<StudentUploadPreviewResponse>()).ConfirmCode;
+
+        var answers = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => teacher.Post(url, Form(file, code))));
+
+        Assert.Single(answers, row => row.StatusCode == HttpStatusCode.OK);
+        foreach (var answer in answers.Where(row => row.StatusCode != HttpStatusCode.OK))
+            await answer.Is(HttpStatusCode.Conflict, "no new pupils");
+        Assert.Equal(61, (await teacher.Get<List<StudentResponse>>($"/classes/{school.ClassId}/students")).Count);
+    }
+
+    [Fact]
     public async Task One_wrong_row_stops_the_whole_file_and_every_problem_is_shown()
     {
         var school = await TestSchool.Create(api, Stop);

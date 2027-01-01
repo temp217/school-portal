@@ -60,10 +60,12 @@ public class ReportCardTests(ApiFixture api)
         notes.Cell(2, 3).Value = 5;
         notes.Cell(2, 7).Value = "Kind & <b>bright</b> {{HeadComment}}";
         var url = $"/classes/{school.ClassId}/exam-uploads";
-        var preview = await teacher.Post($"{url}/preview", File(Bytes(book), "exam.xlsx")).Read<ScorePreviewResponse>();
+        // Made once, because Excel files have the time in them, and only the previewed file can be saved.
+        var first = Bytes(book);
+        var preview = await teacher.Post($"{url}/preview", File(first, "exam.xlsx")).Read<ScorePreviewResponse>();
         Assert.Equal((1, null), (preview.RowsToSave, preview.Notes!.Problem));
         Assert.Equal(2, Assert.Single(preview.Notes.Rows).Ratings.Count);
-        var saved = await teacher.Post(url, File(Bytes(book), "exam.xlsx", preview.ConfirmCode)).Read<ExamFileSavedResponse>();
+        var saved = await teacher.Post(url, File(first, "exam.xlsx", preview.ConfirmCode)).Read<ExamFileSavedResponse>();
         Assert.Equal(1, saved.NotesSaved);
 
         // Downloading it again shows what is saved. A file with only notes in it is fine too.
@@ -71,8 +73,9 @@ public class ReportCardTests(ApiFixture api)
         notes = again.Worksheet("Comments and behaviour");
         Assert.Equal((4, "Kind & <b>bright</b> {{HeadComment}}"), (notes.Cell(2, 2).GetValue<int>(), notes.Cell(2, 7).GetString()));
         notes.Cell(2, 2).Value = 3;
-        preview = await teacher.Post($"{url}/preview", File(Bytes(again), "exam.xlsx")).Read<ScorePreviewResponse>();
-        await teacher.Post(url, File(Bytes(again), "exam.xlsx", preview.ConfirmCode)).Is(HttpStatusCode.OK);
+        var second = Bytes(again);
+        preview = await teacher.Post($"{url}/preview", File(second, "exam.xlsx")).Read<ScorePreviewResponse>();
+        await teacher.Post(url, File(second, "exam.xlsx", preview.ConfirmCode)).Is(HttpStatusCode.OK);
         await head.Put($"/classes/{school.ClassId}/results/{school.PupilId}/head-comment", new { comment = "Promoted" }).Is(HttpStatusCode.OK);
 
         var result = Assert.Single(await teacher.Get<List<TermResultResponse>>($"/classes/{school.ClassId}/results"));
@@ -100,8 +103,8 @@ public class ReportCardTests(ApiFixture api)
             Assert.Contains(expected, final.Html);
 
         // Approved results are locked for comments in a file as well.
-        preview = await teacher.Post($"{url}/preview", File(Bytes(book), "exam.xlsx")).Read<ScorePreviewResponse>();
-        await teacher.Post(url, File(Bytes(book), "exam.xlsx", preview.ConfirmCode)).Is(HttpStatusCode.Conflict, "approved");
+        preview = await teacher.Post($"{url}/preview", File(first, "exam.xlsx")).Read<ScorePreviewResponse>();
+        await teacher.Post(url, File(first, "exam.xlsx", preview.ConfirmCode)).Is(HttpStatusCode.Conflict, "approved");
     }
 
     [Fact]

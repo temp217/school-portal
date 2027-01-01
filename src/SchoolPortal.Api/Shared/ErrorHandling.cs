@@ -23,7 +23,7 @@ public static class ErrorHandling
             {
                 BadHttpRequestException bad => bad.StatusCode,
                 // The unique indexes decide who wins when two requests pass the checks at the same time.
-                _ when IsDuplicate(error) => StatusCodes.Status409Conflict,
+                _ when IsDuplicate(error) || IsDeadlock(error) => StatusCodes.Status409Conflict,
                 _ => StatusCodes.Status500InternalServerError
             }
         });
@@ -33,4 +33,9 @@ public static class ErrorHandling
 
     public static bool IsDuplicate(Exception error) =>
         error is DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } };
+
+    /// <summary>Two saves waited for each other, and PostgreSQL stopped this one. Nothing of it was saved.</summary>
+    public static bool IsDeadlock(Exception error) =>
+        (error as PostgresException ?? error.InnerException as PostgresException)?.SqlState
+            == PostgresErrorCodes.DeadlockDetected;
 }
